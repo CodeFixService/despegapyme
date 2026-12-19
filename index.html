@@ -1097,6 +1097,8 @@ try {
     pintarDominio();
   }
   function pintarDominio() {
+    // G206 🌐 Dominio para TODAS las tiendas (Gratis y Premium): el panel común del núcleo (pides → el CM activa → CNAME). Lo de abajo queda de respaldo.
+    if (window.CFX_MI_DOMINIO) { const b0 = $('dominioBody'); if (!b0.dataset.g206) { b0.dataset.g206 = '1'; CFX_MI_DOMINIO.panel(b0, { rpc: (f, a) => Cuenta.rpc(f, a) }); } return; }
     const w = web, e = Core.esc, b = $('dominioBody');
     if (!w) { b.innerHTML = '<p class="muted">No disponible por ahora: recarga en un rato.</p>'; return; }
     const tienda = redes ? Core.rootUrl() + 't/?s=' + encodeURIComponent(redes.slug) : '', d = w.dominio, act = d && domEstado === 'activo';
