@@ -3497,7 +3497,7 @@ end $$;
 create or replace function public.avisar_version_nueva(p_version text default null) returns text
 language plpgsql security definer set search_path = '' as $$
 declare v text := p_version; a uuid := public.admin_id();
-  u text := coalesce(public.cfx_sitio_url(), (select value from public.app_settings where key = 'app_url'), 'https://aplicaciones.juanjosuecastilloloyola.workers.dev/');
+  u text := coalesce(public.cfx_sitio_url(), (select value from public.app_settings where key = 'app_url'), 'https://despegapyme.codefixservice.workers.dev/');
 begin
   if v is null then
     begin
@@ -14808,7 +14808,7 @@ select cron.unschedule(jobid) from cron.job where jobname = 'reporte-semanal';
 create or replace function public.auto_actualizar() returns text
 language plpgsql security definer set search_path = '' as $f$
 declare
-  base constant text := 'https://raw.githubusercontent.com/CodeFixService/Aplicaciones/main/';
+  base constant text := 'https://raw.githubusercontent.com/CodeFixService/despegapyme/main/';
   marca text := '?t=' || extract(epoch from now())::bigint; j jsonb; v_bd text; v_app text; codigo text; lib text;
   re constant text := '^[0-9]+(\.[0-9]+)*$';
 begin
@@ -15068,7 +15068,7 @@ begin
     if coalesce((env ->> 'por_pagar')::boolean, false) then cab := trim(cab || E'\n📦 Envío por pagar: lo pagas al recibir.'); end if;
     res := (select string_agg((l ->> 'cant') || ' × ' || (l ->> 'nombre') || coalesce(' (' || nullif(l ->> 'opcion', '') || ')', ''), E'\n')
             from (select l from jsonb_array_elements(new.lineas) l limit 8) z);
-    url := coalesce(public.cfx_sitio_url(), (select value from public.app_settings where key = 'app_url'), 'https://aplicaciones.juanjosuecastilloloyola.workers.dev/');
+    url := coalesce(public.cfx_sitio_url(), (select value from public.app_settings where key = 'app_url'), 'https://despegapyme.codefixservice.workers.dev/');
     url := regexp_replace(url, '/?$', '/') || 'r/?t=' || new.token;
     insert into public.notifications (owner_id, audience, channels, title, body, url, send_at, email_directo, nombre_directo)
     values (new.negocio_id, 'correo', '{email}', left(tit, 80),
