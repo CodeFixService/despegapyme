@@ -5451,7 +5451,7 @@ end $$;
 --  VERSIÓN 5.26 · 🛡️ Seguridad (núcleo 2.44): anon sin funciones de admin, buckets con límite y Turnstile en compras sin cuenta.
 -- =====================================================================
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '6.19'::text $$;
+language sql immutable as $$ select '6.20'::text $$;
 
 -- =====================================================================
 --  VERSIÓN 5.28 · ✅ Qué hacer hoy: el inicio del negocio arma su lista de tareas del día.
@@ -17812,3 +17812,32 @@ do $$ begin
     insert into public.cfx_config (clave, valor) values ('g206_dominios', 'true'::jsonb) on conflict do nothing;
   end if;
 end $$;
+
+-- ---------- G206 · punto 1: un solo camino para el dominio (🌐 Mi dominio → aprobación del CM) ----------
+-- dominio_guardar (apps viejas) ya no guarda directo: pide o quita por el flujo nuevo. Nada se borra.
+create or replace function public.dominio_guardar(p_dominio text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.webhook_dueno();
+  if nullif(trim(coalesce(p_dominio, '')), '') is null then perform public.cfx_dominio_quitar(); else perform public.cfx_dominio_pedir(p_dominio); end if;
+  return public.mi_marca_web();
+end $$;
+revoke all on function public.dominio_guardar(text) from public, anon;
+grant execute on function public.dominio_guardar(text) to authenticated;
+-- La conexión automática de la función "enviar" (G145 a) queda sin efecto: no recibe dominio, así no crea ni borra nada en Cloudflare.
+-- Solo el CM conecta dominios (función servidor del CM, con tu aprobación).
+create or replace function public.dominio_cf_datos(p_uid uuid, p_antes text default null) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('ok', true, 'dominio', null, 'modulo', false, 'cname', '', 'antes', null, 'antes_libre', false) $$;
+revoke all on function public.dominio_cf_datos(uuid, text) from public, anon, authenticated;
+-- Al activar, el dominio queda SOLO en esa tienda (si otra lo tenía guardado del sistema viejo, se le quita; su pedido sigue en la lista).
+create or replace function public.cfx_dominio_app_aplicar(p_negocio text, p_host text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d text := nullif(regexp_replace(coalesce(p_host, ''), '^www\.', ''), '');
+begin
+  if d is not null then update public.profiles set dominio = null where dominio = d and id::text <> p_negocio; end if;
+  update public.profiles set dominio = d where id::text = p_negocio;
+end $$;
+revoke all on function public.cfx_dominio_app_aplicar(text, text) from public, anon, authenticated;
+-- El token de Cloudflare ya no vive en Despega (lo usaba la conexión automática G145 a): queda solo en el CM.
+update public.app_secrets set value = '' where name = 'cf_token' and value <> '';
