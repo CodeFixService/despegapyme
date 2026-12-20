@@ -67,6 +67,7 @@
       <div id="cTallas" style="margin-top:16px"></div>
       <div id="cGarantias" style="margin-top:16px"></div>
       <div id="cArriendos" style="margin-top:16px"></div>
+      <div id="cOfertasCli" style="margin-top:16px"></div>
     </section>
     <section id="v-ofertas" class="hidden"><div id="ofertas"></div></section>
     <section id="v-pedido" class="hidden">
@@ -177,6 +178,8 @@
     if (window.CFX_TALLAS) CFX_TALLAS.publico($('cTallas'), { rpc: (f, x) => Cuenta.rpc(f, x), llave: t.id });
     if (window.CFX_GARANTIAS) CFX_GARANTIAS.publico($('cGarantias'), { rpc: (f, x) => Cuenta.rpc(f, x) });
     if (window.CFX_ARRIENDOS) CFX_ARRIENDOS.publico($('cArriendos'), { rpc: (f, x) => Cuenta.rpc(f, x), llave: t.id });  // G209 e 📅 arriendos (sin el módulo no sale nada)
+    if (window.CFX_OFERTAS) CFX_OFERTAS.publico($('cOfertasCli'), { rpc: (f, x) => Cuenta.rpc(f, x), llave: t.id,  // G209 f 💬 ofertas con plazo (sin el módulo no sale nada)
+      productos: () => items.filter((i) => i.disponible !== 0).map((i) => ({ ref: i.clave, que: i.nombre, precio: +i.precio || null })) });
     if (window.CFX_FICHA) Promise.resolve(CFX_FICHA.conFicha({ rpc: (f, x) => Cuenta.rpc(f, x), llave: t.id })).then((r) => { if (r && r.size) { fichaRefs = r; try { pintar(); } catch (e) { /* aún cargando */ } } });
   };
   if (window.CFX_TALLAS) extrasG209(); else addEventListener('load', extrasG209);

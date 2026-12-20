@@ -682,6 +682,9 @@ try {
         // G209 e 📅 Arriendos (núcleo CFX_ARRIENDOS · módulo 'arriendos'; llega APAGADO): equipos, ropa… por hora/día/mes; cobros a la Caja; el cliente pide y firma en tu tienda.
         (dueno || equipo) && window.CFX_ARRIENDOS && { k: 'arriendos', ico: '📅', t: 'Arriendos', d: 'Equipos o ropa por hora, día o mes', grupo: 'Vender más', dato: Cuenta.puede('arriendos') ? '' : acc.mods ? '🧩' : 'PRO',
           abrir: (z) => CFX_ARRIENDOS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, link: (tk) => (hoyLink || location.origin + '/t/') + '#arriendo=' + tk }) },
+        // G209 f 💬 Ofertas con plazo (núcleo CFX_OFERTAS · módulo 'ofertas'; llega APAGADO): el cliente ofrece un precio en tu tienda; 3 días para ✅/❌/🔁.
+        (dueno || equipo) && window.CFX_OFERTAS && { k: 'ofertas', ico: '💬', t: 'Ofertas de clientes', d: 'Te ofrecen un precio: aceptas, rechazas o contraofertas', grupo: 'Vender más', dato: Cuenta.puede('ofertas') ? '' : acc.mods ? '🧩' : 'PRO',
+          abrir: (z) => CFX_OFERTAS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, link: (tk) => (hoyLink || location.origin + '/t/') + '#oferta=' + tk }) },
         dueno && { k: 'redes', ico: '📲', t: 'Vender en redes', d: 'WhatsApp, Google, Instagram y medir anuncios', grupo: 'Vender más', nodo: $('cRedes') },
         !equipo && { k: 'premium', ico: '⭐', t: dueno && acc.mods ? 'Mi plan y módulos' : 'Mi plan', dato: acc.is_admin ? 'Admin' : acc.is_pro ? 'PRO' : 'Free', grupo: 'Tu plan', nodo: $('cPlan') },
         // G156: cliente → su tienda y Mi Caja van en el menú (bajo su perfil), no en tarjetas sueltas arriba.
