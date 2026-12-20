@@ -119,3 +119,6 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 
 ## 🗂️ G207 (7.69 · bd 6.21, núcleo 4.08)
 - Más del dueño agrupado por categoría (index.html: CFX_MENU.montar { categorias: dueno, nombres: { negocio: 'Tu tienda' } }). Cliente sin cambio. Tienda de módulos por categoría (núcleo). Prueba: SaaS/pruebas/g207.js.
+
+## ⛓️ G209 dominio + módulos universales (7.73 · bd 6.24, núcleo 4.11)
+- Módulos núcleo (APAGADOS): 📦 encargos (caja_registros) · 🛡️ garantías · 📋 ficha en el producto · 📏 tallas · 📅 arriendos (caja_registros; devolución de depósito = gasto) · 💬 ofertas (Más → Vender más → 💬 Ofertas de clientes; tienda t/ #cOfertasCli con sus productos, link #oferta=). Local = la tienda; ganchos cfx_encargos_yo/llave/nombre_app (los usa _cfx_loc_*). Detalle: SaaS/CADENA.md. Prueba: SaaS/pruebas/g209p1…p6.
