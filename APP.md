@@ -111,6 +111,9 @@ profiles, catalog_items, variantes, pedidos, cupones, links_pago, mp_cuentas, bo
 ## 🧩 G195 (núcleo 4.00) módulos = derechos de uso
 Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulos_fichas(lista, premium) + cfx_modulos_app lee el registro). Módulo nuevo → agregarlo a esa lista (llega APAGADO al precio general). Acceso SOLO con cfx_modulo_de. Precios/ofertas/cupones/regalos: CM → Control → 🧩 Módulos. ⭐ Premium de fábrica: estadisticas, cupones, equipo (21 fichas).
 
+## 🧠 G209 (7.72 · bd 6.23, núcleo 4.10)
+- 🧠 Asistente IA (núcleo ia.js, módulo 'ia' APAGADO): busca en tus datos, responde preguntas (¿cuánto vendí?, ¿quién me debe?), ☀️ Tu día con consejos del Análisis nocturno y conversa con contexto. Pruebas: SaaS/pruebas/g209a…e.js.
+
 ## 🧠 G208 (7.70 · bd 6.22, núcleo 4.09)
 - Módulo 🧠 Asistente IA (núcleo shared/ia.js; ficha 'ia' APAGADA). Con el módulo prendido sale solo en el Más (Inteligencia) y en el buscador. Prueba: SaaS/pruebas/g208.js.
 
