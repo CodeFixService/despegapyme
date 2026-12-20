@@ -669,6 +669,9 @@ try {
         // G205 c ⭐ Reseñas en Google (núcleo CFX_RESENAS · módulo 'resenas'): el cliente que califica con 4-5 ★ recibe el link.
         dueno && window.CFX_RESENAS && { k: 'resenas', ico: '⭐', t: 'Reseñas en Google', d: 'Al cliente feliz le pedimos su reseña', grupo: 'Vender más', dato: Cuenta.puede('resenas') ? '' : acc.mods ? '🧩' : 'PRO',
           abrir: (z) => CFX_RESENAS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod }) },
+        // G209 c 📦 Encargos con abono (núcleo CFX_ENCARGOS · módulo 'encargos'): lo que no hay → abono (Caja) → llegó (aviso) → entregado. Equipo con caja también.
+        (dueno || equipo) && window.CFX_ENCARGOS && { k: 'encargos', ico: '📦', t: 'Encargos con abono', d: 'Lo que no tienes: abono y aviso al llegar', grupo: 'Vender más', dato: Cuenta.puede('encargos') ? '' : acc.mods ? '🧩' : 'PRO',
+          abrir: (z) => CFX_ENCARGOS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, linkPublico: () => hoyLink }) },
         dueno && { k: 'redes', ico: '📲', t: 'Vender en redes', d: 'WhatsApp, Google, Instagram y medir anuncios', grupo: 'Vender más', nodo: $('cRedes') },
         !equipo && { k: 'premium', ico: '⭐', t: dueno && acc.mods ? 'Mi plan y módulos' : 'Mi plan', dato: acc.is_admin ? 'Admin' : acc.is_pro ? 'PRO' : 'Free', grupo: 'Tu plan', nodo: $('cPlan') },
         // G156: cliente → su tienda y Mi Caja van en el menú (bajo su perfil), no en tarjetas sueltas arriba.

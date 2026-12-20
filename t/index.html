@@ -63,6 +63,7 @@
     <section id="v-productos">
       <input id="buscar" placeholder="Buscar producto…" aria-label="Buscar producto" style="margin-bottom:12px">
       <div class="grid" id="grid"></div>
+      <div id="cEncargos" style="margin-top:16px"></div>
     </section>
     <section id="v-ofertas" class="hidden"><div id="ofertas"></div></section>
     <section id="v-pedido" class="hidden">
@@ -164,6 +165,9 @@
   /* ---------- Catálogo con fotos (guardadas en el celular) ---------- */
   let items = [];
   try { items = await Cuenta.rpc('catalogo_publico', { p_slug: slug }); } catch (e) { items = []; }
+  // G209 c 📦 Encargos (núcleo CFX_ENCARGOS · módulo 'encargos'): "¿No encuentras lo que buscas? Encárgalo" + tus encargos. Sin el módulo no sale nada.
+  const encargos = () => window.CFX_ENCARGOS && CFX_ENCARGOS.publico($('cEncargos'), { rpc: (f, x) => Cuenta.rpc(f, x), llave: t.id });
+  if (window.CFX_ENCARGOS) encargos(); else addEventListener('load', encargos);
   // G128 🛒 tipo y forma de pago de cada ítem (de fábrica: 📦 producto ⚡ pagar ahora; nunca trae el acceso digital).
   const venta = {};
   Cuenta.rpc('catalogo_venta_publica', { p_slug: slug }).then((l) => { (l || []).forEach((x) => { venta[x.clave] = x; }); try { pintar(); pintarCarro(); } catch (e) { /* aún cargando */ } }).catch(() => {});
