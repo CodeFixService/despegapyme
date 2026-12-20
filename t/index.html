@@ -253,8 +253,8 @@
   const abrirDirecto = () => { const b = pDirecto && [...$('grid').querySelectorAll('.item[data-k]')].find((x) => x.dataset.k === pDirecto); if (b) (b.querySelector('.foto') || b.querySelector(':scope>b')).click(); };
   pintar(); cargarFotos().then(() => { if (pDirecto) { if (window.CFX_MENU) abrirDirecto(); else addEventListener('load', abrirDirecto); } });
   // Precio y stock de cada opción (shared/tienda.js).
-  const vars = () => CFX_FICHA.cargar(t.id, Cuenta.rpc).then(() => { try { pintar(); pintarCarro(); } catch (e) { /* aún cargando */ } });
-  if (window.CFX_FICHA) vars(); else addEventListener('load', vars);
+  const vars = () => CFX_VARIANTES.cargar(t.id, Cuenta.rpc).then(() => { try { pintar(); pintarCarro(); } catch (e) { /* aún cargando */ } });
+  if (window.CFX_VARIANTES) vars(); else addEventListener('load', vars);
 
   /* ---------- Ofertas ---------- */
   let ofertas = null;
@@ -278,7 +278,7 @@
   /* ---------- Carrito ---------- */
   let carro = mem.get('carro', []);
   const itemDe = (l) => /^pub:/.test(l.clave) ? { nombre: l.nombre, precio: l.precio } : items.find((i) => i.clave === l.clave);
-  const lineas = () => carro.map((l) => ({ l, i: window.CFX_FICHA ? CFX_FICHA.con(itemDe(l), l.opcion) : itemDe(l) })).filter((x) => x.i);
+  const lineas = () => carro.map((l) => ({ l, i: window.CFX_VARIANTES ? CFX_VARIANTES.con(itemDe(l), l.opcion) : itemDe(l) })).filter((x) => x.i);
   const total = () => lineas().reduce((s, x) => s + x.i.precio * x.l.cant, 0);
   // G146 🛒 Carrito flotante del núcleo (ui.js CFX_CARRITO): redondo sobre el menú, ✕ → 🛒 chico arriba. Sin núcleo: la barra de siempre.
   let carroUlt = [0, ''];
