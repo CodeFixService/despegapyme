@@ -865,6 +865,7 @@
 
   function limpiarForm() {
     editId = null;
+    if ($('pFicha')) $('pFicha').replaceChildren();  // G209 d 📋
     fotoNueva = null; fotoQuitar = false; fotoVieja = null; verFoto(null);
     ['nombre', 'precio', 'costo', 'stock', 'cat', 'prem', 'desc', 'ops', 'codigo'].forEach((k) => { $('p-' + k).value = ''; });
     $('p-pub').checked = !esCliente; $('rowPrem').classList.toggle('hidden', esCliente); $('rowCodigo').classList.toggle('hidden', esCliente); // lo nuevo se publica por defecto
@@ -952,6 +953,8 @@
       $('p-vip').checked = !!p.vip;
       $('p-desc').value = p.desc || ''; $('p-ops').value = p.ops || ''; $('p-codigo').value = p.codigo || ''; pintarVars(p.vars || []);
       ponerVenta(p.venta);
+      // G209 d 📋 Ficha técnica del producto (núcleo CFX_FICHA · módulo 'ficha'; la ve el cliente en la tienda). Sin el módulo no sale nada.
+      if ($('pFicha') && window.CFX_FICHA && !esCliente) CFX_FICHA.boton($('pFicha'), { rpc: (f, x) => Cuenta.rpc(f, x), ref_tipo: 'producto', ref_id: p.id, titulo: p.nombre });
       if (p.publicado && !esCliente) Cuenta.rpc('catalogo_venta_ver', { p_key: p.id }).then((v) => { if (v && editId === id) { p.venta = v; ponerVenta(v); } }).catch(() => {});
       $('rowPrem').classList.toggle('hidden', !p.publicado);
       fotoNueva = null; fotoQuitar = false; fotoVieja = null; verFoto(null);

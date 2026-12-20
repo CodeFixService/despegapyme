@@ -672,6 +672,13 @@ try {
         // G209 c 📦 Encargos con abono (núcleo CFX_ENCARGOS · módulo 'encargos'): lo que no hay → abono (Caja) → llegó (aviso) → entregado. Equipo con caja también.
         (dueno || equipo) && window.CFX_ENCARGOS && { k: 'encargos', ico: '📦', t: 'Encargos con abono', d: 'Lo que no tienes: abono y aviso al llegar', grupo: 'Vender más', dato: Cuenta.puede('encargos') ? '' : acc.mods ? '🧩' : 'PRO',
           abrir: (z) => CFX_ENCARGOS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, linkPublico: () => hoyLink }) },
+        // G209 d 🛡️ Garantías · 📋 Ficha técnica · 📏 Guía de tallas (núcleo; módulos 'garantias', 'ficha', 'tallas'; llegan APAGADOS).
+        (dueno || equipo) && window.CFX_GARANTIAS && { k: 'garantias', ico: '🛡️', t: 'Garantías', d: 'De lo que vendes: el cliente la ve y la usa', grupo: 'Vender más', dato: Cuenta.puede('garantias') ? '' : acc.mods ? '🧩' : 'PRO',
+          abrir: (z) => CFX_GARANTIAS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, link: (tk) => (hoyLink || location.origin + '/t/') + '#garantia=' + tk }) },
+        dueno && window.CFX_FICHA && { k: 'ficha', ico: '📋', t: 'Ficha técnica', d: 'Tus campos en cada producto', grupo: 'Vender más', dato: Cuenta.puede('ficha') ? '' : acc.mods ? '🧩' : 'PRO',
+          abrir: (z) => CFX_FICHA.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, plantilla: 'producto' }) },
+        dueno && window.CFX_TALLAS && { k: 'tallas', ico: '📏', t: 'Guía de tallas', d: 'El cliente ve su talla en tu tienda', grupo: 'Vender más', dato: Cuenta.puede('tallas') ? '' : acc.mods ? '🧩' : 'PRO',
+          abrir: (z) => CFX_TALLAS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod }) },
         dueno && { k: 'redes', ico: '📲', t: 'Vender en redes', d: 'WhatsApp, Google, Instagram y medir anuncios', grupo: 'Vender más', nodo: $('cRedes') },
         !equipo && { k: 'premium', ico: '⭐', t: dueno && acc.mods ? 'Mi plan y módulos' : 'Mi plan', dato: acc.is_admin ? 'Admin' : acc.is_pro ? 'PRO' : 'Free', grupo: 'Tu plan', nodo: $('cPlan') },
         // G156: cliente → su tienda y Mi Caja van en el menú (bajo su perfil), no en tarjetas sueltas arriba.

@@ -64,6 +64,8 @@
       <input id="buscar" placeholder="Buscar producto…" aria-label="Buscar producto" style="margin-bottom:12px">
       <div class="grid" id="grid"></div>
       <div id="cEncargos" style="margin-top:16px"></div>
+      <div id="cTallas" style="margin-top:16px"></div>
+      <div id="cGarantias" style="margin-top:16px"></div>
     </section>
     <section id="v-ofertas" class="hidden"><div id="ofertas"></div></section>
     <section id="v-pedido" class="hidden">
@@ -168,6 +170,14 @@
   // G209 c 📦 Encargos (núcleo CFX_ENCARGOS · módulo 'encargos'): "¿No encuentras lo que buscas? Encárgalo" + tus encargos. Sin el módulo no sale nada.
   const encargos = () => window.CFX_ENCARGOS && CFX_ENCARGOS.publico($('cEncargos'), { rpc: (f, x) => Cuenta.rpc(f, x), llave: t.id });
   if (window.CFX_ENCARGOS) encargos(); else addEventListener('load', encargos);
+  // G209 d 📏 Guía de tallas · 🛡️ tus garantías (#garantia=… en el link) · 📋 ficha técnica de cada producto (núcleo). Sin el módulo no sale nada.
+  var fichaRefs = new Set();  // var: pintar() puede correr antes
+  const extrasG209 = () => {
+    if (window.CFX_TALLAS) CFX_TALLAS.publico($('cTallas'), { rpc: (f, x) => Cuenta.rpc(f, x), llave: t.id });
+    if (window.CFX_GARANTIAS) CFX_GARANTIAS.publico($('cGarantias'), { rpc: (f, x) => Cuenta.rpc(f, x) });
+    if (window.CFX_FICHA) Promise.resolve(CFX_FICHA.conFicha({ rpc: (f, x) => Cuenta.rpc(f, x), llave: t.id })).then((r) => { if (r && r.size) { fichaRefs = r; try { pintar(); } catch (e) { /* aún cargando */ } } });
+  };
+  if (window.CFX_TALLAS) extrasG209(); else addEventListener('load', extrasG209);
   // G128 🛒 tipo y forma de pago de cada ítem (de fábrica: 📦 producto ⚡ pagar ahora; nunca trae el acceso digital).
   const venta = {};
   Cuenta.rpc('catalogo_venta_publica', { p_slug: slug }).then((l) => { (l || []).forEach((x) => { venta[x.clave] = x; }); try { pintar(); pintarCarro(); } catch (e) { /* aún cargando */ } }).catch(() => {});
@@ -200,6 +210,7 @@
     $('grid').innerHTML = l.length ? l.map((i) => '<div class="item" data-k="' + Core.esc(i.clave) + '">' + (fotos[i.clave] ? '<img class="foto" src="' + CFX_ESC(fotos[i.clave]) + '" alt="' + Core.esc(i.nombre) + '" loading="lazy">' : i.foto_v && !sinFotos ? '<div class="foto-esq" aria-hidden="true"></div>' : '') +
       (i.categoria ? '<span class="muted" style="font-size:12px">' + Core.esc(i.categoria) + '</span>' : '') + '<b>' + Core.esc(i.nombre) + '</b>' + (codigos[i.clave] ? '<span class="muted cod" style="font-size:12px">Cód. ' + Core.esc(codigos[i.clave]) + '</span>' : '') +
       (i.descripcion ? '<span class="desc">' + Core.esc(i.descripcion) + '</span>' : '') +
+      (fichaRefs && fichaRefs.has(i.clave) ? '<details data-fi="' + Core.esc(i.clave) + '"><summary class="desc" style="cursor:pointer;min-height:32px">📋 Ficha técnica</summary><div></div></details>' : '') +  // G209 d
       (i.opciones ? '<select data-opc="' + Core.esc(i.clave) + '" aria-label="Elige una opción"><option value="">Elige…</option>' +
         i.opciones.split(',').map((o) => o.trim()).filter(Boolean).map((o) => '<option>' + Core.esc(o) + '</option>').join('') + '</select>' : '') +
       '<span class="p">' + precio(i.precio) + '</span>' + (chipVenta(i.clave) ? '<span class="pill" style="align-self:flex-start">' + chipVenta(i.clave) + '</span>' : '') +
@@ -209,6 +220,9 @@
       : '<p class="empty" style="grid-column:1/-1">' + (items.length ? 'Sin resultados' : 'La tienda aún no publica productos.') + '</p>';
   }
   if ($('buscar')) $('buscar').oninput = pintar;
+  // G209 d 📋 la ficha de un producto se trae recién al abrirla.
+  if ($('grid')) $('grid').addEventListener('toggle', (e) => { const d = e.target; if (!d.dataset || !d.dataset.fi || !d.open || d.dataset.ok) return; d.dataset.ok = '1';
+    CFX_FICHA.publica(d.querySelector('div'), { rpc: (f, x) => Cuenta.rpc(f, x), llave: t.id, ref: d.dataset.fi }); }, true);
   let sinFotos = false; // si las fotos no llegan, se quita el marco con brillo
   async function cargarFotos() {
     const con = items.filter((i) => i.foto_v);

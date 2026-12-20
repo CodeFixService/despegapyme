@@ -15581,11 +15581,15 @@ begin
 end $$;
 
 -- Pública: ficha de un PRODUCTO en la página del local (solo ref_tipo 'producto'; sin el módulo = null).
+--   p_ref null → {refs: [claves de productos que tienen ficha]} (la tienda muestra "📋 Ficha técnica" solo en esos).
 create or replace function public.cfx_ficha_publica(p_llave text, p_ref text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare n uuid := public._cfx_loc_llave(p_llave); f public.cfx_fichas; cs jsonb;
 begin
   if n is null or not public._cfx_loc_mod('ficha', n) then return null; end if;
+  if p_ref is null then
+    return jsonb_build_object('refs', (select coalesce(jsonb_agg(ref_id), '[]') from (select ref_id from public.cfx_fichas where negocio = n and ref_tipo = 'producto' and datos <> '{}' limit 2000) x));
+  end if;
   select * into f from public.cfx_fichas where negocio = n and ref_tipo = 'producto' and ref_id = left(coalesce(p_ref, ''), 64);
   if f.id is null then return null; end if;
   cs := coalesce((select campos from public.cfx_fichas_cfg where negocio = n), '[]'::jsonb);
@@ -18769,6 +18773,10 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.cfx_encargos_yo_app(), public.cfx_encargos_modulo_app(uuid), public.cfx_encargos_caja_app(uuid, int, text, text),
   public.cfx_encargos_proveedores_app(uuid) from public, anon, authenticated;
+-- G209 d 🛡️ garantías · 📋 ficha · 📏 tallas (núcleo): módulo del local = Pro o módulo (como encargos). Quién llama: cfx_encargos_yo_app.
+create or replace function public.cfx_local_modulo_app(p_clave text, p_negocio uuid) returns boolean
+language sql stable security definer set search_path = '' as $$ select public.pro_o_modulo(p_negocio, p_clave) $$;
+revoke all on function public.cfx_local_modulo_app(text, uuid) from public, anon, authenticated;
 
 -- ---------- G195 🧩 MÓDULOS COMERCIALES: las fichas de Despega en el registro del núcleo (CM → Control → 🧩 Módulos) ----------
 -- Se registran 1 vez (insert … on conflict do nothing: lo que Josué edite en el CM nunca se pisa). Orden = el de la lista.
@@ -18805,7 +18813,7 @@ begin
       from (select * from m order by m.fecha limit 3000) f), '[]')));
 end $$;
 revoke all on function public.cfx_contador_app(uuid, date) from public, anon, authenticated;
-do $$ begin perform public.cfx_modulos_fichas(array['chat', 'calificaciones', 'cupones', 'sellos', 'carrito', 'analisis', 'estadisticas', 'equipo', 'campanas', 'redes', 'webhooks', 'medicion', 'dominio', 'giftcards', 'suscripciones', 'proveedores', 'sucursales', 'promos', 'mercadolibre', 'courier', 'estudio', 'cierre_caja', 'contador', 'resenas', 'ia', 'encargos'], array['estadisticas', 'cupones', 'equipo']); end $$;  -- G198 #20: + 💵 caja (abrir y cerrar; la Caja del teléfono da el efectivo) · G205 b: + 🧮 contador · G205 c: + ⭐ resenas · G208: + 🧠 ia (llegan APAGADOS) · G209 c: + 📦 encargos (llega APAGADO)
+do $$ begin perform public.cfx_modulos_fichas(array['chat', 'calificaciones', 'cupones', 'sellos', 'carrito', 'analisis', 'estadisticas', 'equipo', 'campanas', 'redes', 'webhooks', 'medicion', 'dominio', 'giftcards', 'suscripciones', 'proveedores', 'sucursales', 'promos', 'mercadolibre', 'courier', 'estudio', 'cierre_caja', 'contador', 'resenas', 'ia', 'encargos', 'garantias', 'ficha', 'tallas'], array['estadisticas', 'cupones', 'equipo']); end $$;  -- G198 #20: + 💵 caja (abrir y cerrar; la Caja del teléfono da el efectivo) · G205 b: + 🧮 contador · G205 c: + ⭐ resenas · G208: + 🧠 ia (llegan APAGADOS) · G209 c: + 📦 encargos (llega APAGADO)  -- G209 d: + 🛡️ garantias, 📋 ficha, 📏 tallas (llegan APAGADOS)
 create or replace function public.cfx_modulos_app() returns text[]  -- compatibilidad: lee el registro
 language sql stable security definer set search_path = '' as $$ select coalesce(array_agg(clave order by orden, clave), '{}') from public.cfx_modulos_registro $$;
 revoke all on function public.cfx_modulos_app() from public, anon, authenticated;
