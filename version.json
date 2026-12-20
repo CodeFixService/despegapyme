@@ -1,6 +1,6 @@
 {
-  "version": "7.73",
-  "bd": "6.24",
+  "version": "7.74",
+  "bd": "6.25",
   "funcion": "3.9",
-  "notas": "🌐 Tu dominio propio se conecta solo. Módulos nuevos: 📦 Encargos con abono, 🛡️ Garantías, 📋 Ficha técnica, 📏 Guía de tallas, 📅 Arriendos y 💬 Ofertas de clientes. Toca Actualizar base."
+  "notas": "🚀 Novedades: cuando llegue un módulo nuevo lo verás en un aviso dentro de la app (máx. 3 veces, con «No mostrar más»). Lo que ya usas sigue igual. Toca Actualizar base."
 }
