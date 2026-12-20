@@ -426,8 +426,32 @@
     saveT = setTimeout(() => db.set('borrador', ficha), 400);
   }
 
+  /* Calidad de los diseños: nítidos en el teléfono y lo más livianos posible.
+     El lienzo se dibuja a 1080×1350; para achicarlo se usa suavizado alto (los textos no se pixelan) y se guarda
+     en WebP (JPEG si el teléfono no puede). Solo si pesa más de lo previsto baja la calidad, de a poco y con un piso. */
+  const CAL_DISENO = {
+    tienda: { ancho: 1080, calidad: 0.82, piso: 0.66, kb: 190 },   // lo que ven los clientes en la tienda / Ofertas
+    miniatura: { ancho: 360, calidad: 0.78, piso: 0.6, kb: 26 },   // lista de diseños (se guarda en el celular)
+    archivo: { calidad: 0.9 }                                      // descargar / compartir (JPEG: WhatsApp e Instagram)
+  };
+  function lienzoA(ancho) {
+    const c = document.createElement('canvas');
+    c.width = ancho; c.height = Math.round(ancho * H / W);
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(cv, 0, 0, c.width, c.height);
+    return c;
+  }
+  function imagenDe(tipo) {
+    const q = CAL_DISENO[tipo], c = lienzoA(q.ancho), tope = q.kb * 1370; // largo en base64 ≈ kb × 1370
+    const url = window.CFX_FOTO_URL || ((x, k) => x.toDataURL('image/jpeg', k));
+    let cal = q.calidad, d = url(c, cal);
+    while (d.length > tope && cal > q.piso) { cal = Math.max(q.piso, cal - 0.05); d = url(c, cal); }
+    return d;
+  }
   function canvasBlob() {
-    return new Promise((r) => cv.toBlob(r, 'image/png'));
+    return new Promise((r) => lienzoA(W).toBlob(r, 'image/jpeg', CAL_DISENO.archivo.calidad));
   }
 
   $('bGuardar').onclick = async () => {
@@ -455,17 +479,14 @@
   };
 
   function thumbnail() {
-    const c = document.createElement('canvas');
-    c.width = 270; c.height = 338;
-    c.getContext('2d').drawImage(cv, 0, 0, 270, 338);
-    return c.toDataURL('image/jpeg', 0.7);
+    return imagenDe('miniatura');
   }
 
   const recordarGuardar = () => { if (!editId) Core.toast('💡 Toca 💾 Guardar para publicarla en Ofertas'); };
   $('bDescargar').onclick = async () => {
     recordarGuardar();
     await draw(ficha);
-    Core.download(slug(ficha.titulo) + '.png', await canvasBlob());
+    Core.download(slug(ficha.titulo) + '.jpg', await canvasBlob());
   };
 
   $('bCompartir').onclick = async () => {
@@ -483,7 +504,7 @@
   const slug = (s) => (s || 'diseno').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'diseno';
 
   async function shareImage(blob, title, text) {
-    const file = new File([blob], slug(title) + '.png', { type: 'image/png' });
+    const file = new File([blob], slug(title) + '.jpg', { type: blob.type || 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title, text }); return true; }
       catch (e) { if (e.name === 'AbortError') return false; }
@@ -497,13 +518,11 @@
   /* ---------- Publicar fichas ----------
      Empresa: sus clientes las ven en Ofertas. Admin: las ven todas las empresas.
      La imagen viaja dentro de la publicación (no depende del almacenamiento). */
-  async function imagenFicha(f, ancho) {
+  async function imagenFicha(f) {
     await draw(f);
-    const c = document.createElement('canvas');
-    c.width = ancho; c.height = Math.round(ancho * H / W);
-    c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+    const d = imagenDe('tienda');
     await draw(ficha);
-    return c.toDataURL('image/jpeg', 0.7);
+    return d;
   }
   async function publicarFicha(f) {
     if (!f) return;
@@ -512,7 +531,7 @@
     const alaNube = async (x) => (x && window.CFX_NUBE && window.CFX_NUBE_SB ? CFX_NUBE.subir(x).catch(() => x) : x);
     await escribir('publicar_ficha', {
       p_key: f.id, p_titulo: f.titulo || 'Diseño', p_detalle: f.subtitulo || '',
-      p_precio: f.precio ? fmtPrice(f.precio) : '', p_imagen: await alaNube(await imagenFicha(f, 432)), // ~35 KB · G144 e: a Storage (si falla, queda en la base: nada se pierde)
+      p_precio: f.precio ? fmtPrice(f.precio) : '', p_imagen: await alaNube(await imagenFicha(f)), // 1080 px WebP ~90-190 KB, nítida en el teléfono · G144 e: a Storage (si falla, queda en la base: nada se pierde)
       p_tipo: tipo, p_vip: false, p_precio_num: tipo !== 'lista' && !isNaN(pn) ? pn : null
     }, '🎨 Publicar ' + (f.titulo || 'Diseño'));
     f.pubAt = Date.now();
