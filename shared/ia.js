@@ -169,7 +169,7 @@
   // ---------- 2) Entender ----------
   const PREGUNTA = /\?|^\s*¿|^\s*(que|cuanto|cuanta|cuantos|cuantas|como|donde|cuando|cual|cuales|quien|hay|tengo|puedo|se puede)\b/;
   let MODELO = null, EMB = null, EMBC = new Map();
-  const MOD_ID = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', TF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.min.js';
+  const MOD_ID = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', TF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
   const quiereModelo = () => { try { return localStorage.getItem('cfx-ia-modelo') === '1'; } catch (e) { return false; } };
   const modelo = {
     get listo() { return !!EMB; },
