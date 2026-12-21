@@ -1,6 +1,6 @@
 {
-  "version": "7.77",
+  "version": "7.78",
   "bd": "6.26",
   "funcion": "3.9",
-  "notas": "✨ Nuevo: botón flotante del Asistente (lo mueves, lo agrandas o achicas, y si lo quitas vuelve en Más → Botón flotante). 🛠️ Arreglo: la IA avanzada vuelve a cargar."
+  "notas": "🛠️ Arreglo: la IA avanzada reintenta sola si se corta la descarga y avisa qué revisar."
 }
