@@ -110,7 +110,7 @@
       if (t.valor) document.querySelectorAll('[data-texto="' + t.clave + '"]').forEach((e) => { e.textContent = t.valor; });
     }));
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', textos); else textos();
+  if (window.CFX_LISTO) CFX_LISTO(textos); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', textos); else textos();
   // Núcleo (ayuda.js): cabecera común [campana][FREE/PRO][foto], menú de la cuenta, ayuda y sensación Premium.
   function cabecera(a, rootPath) {
     window.CFX_AYUDA_PEND = Object.assign(window.CFX_AYUDA_PEND || {}, { rpc, app: 'orbita', admin: !!a.is_admin, premium: !!a.is_pro, id: a.id, hasta: a.pro_until,

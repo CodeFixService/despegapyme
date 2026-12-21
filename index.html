@@ -14,17 +14,18 @@
 <link rel="stylesheet" href="shared/vendor/bootstrap-utilities.min.css">
 <link rel="stylesheet" href="shared/core.css">
 <link rel="stylesheet" href="shared/tema.css">
-<script src="shared/errores.js"></script>
-<script src="shared/cola.js"></script>
-<script src="shared/equipos.js"></script>
-<script src="shared/seguro.js"></script>
-<script src="shared/carga.js"></script>
-<script src="shared/humano.js"></script>
-<script src="shared/iconos.js"></script><!-- QA 1.2: en el <head>, así CodeFixIconos.ic() existe para el script de la página -->
-<script src="shared/core.js"></script>
-<script src="shared/despacho.js"></script>
-<script src="shared/comprobante.js"></script>
-<script src="shared/impresora.js"></script>
+<script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
+<script defer src="shared/errores.js"></script>
+<script defer src="shared/cola.js"></script>
+<script defer src="shared/equipos.js"></script>
+<script defer src="shared/seguro.js"></script>
+<script defer src="shared/carga.js"></script>
+<script defer src="shared/humano.js"></script>
+<script defer src="shared/iconos.js"></script><!-- QA 1.2: en el <head>, así CodeFixIconos.ic() existe para el script de la página -->
+<script defer src="shared/core.js"></script>
+<script defer src="shared/despacho.js"></script>
+<script defer src="shared/comprobante.js"></script>
+<script defer src="shared/impresora.js"></script>
 <style>
   details.guia{margin:10px 0 0;font-size:14px}details.guia summary{cursor:pointer;font-weight:700}details.guia ol{margin:6px 0 0;padding-left:20px}details.guia li{margin:4px 0}
   #redesBody h3{margin:16px 0 4px;font-size:16px}
@@ -413,11 +414,11 @@
   <a class="ayuda emprende hidden" id="bEmprende" href="#" target="_blank" rel="noopener" aria-label="Emprende con tu propia tienda" title="¿Quieres tu propia tienda? Emprende con CodeFix"><span class="ic-e solo"><svg><use href="#ic-cohete"/></svg></span></a>
   <a class="ayuda hidden" id="bAyuda" href="#" aria-label="Ayuda"><span class="ic-e solo"><svg><use href="#ic-ayuda"/></svg></span></a>
 </main>
-<script src="shared/config.js"></script>
-<script src="shared/vendor/supabase.js"></script>
-<script src="shared/cuenta.js"></script>
-<script src="shared/qr.js"></script>
-<script>
+<script defer src="shared/config.js"></script>
+<script defer src="shared/vendor/supabase.js"></script>
+<script defer src="shared/cuenta.js"></script>
+<script defer src="shared/qr.js"></script>
+<script type="module">
 // QA 1.2 · Íconos escritos en el código (núcleo iconos.js, cargado en el <head>): IC('carro') → <span class="ic-e"><svg>…</svg></span>
 const IC = (n, c) => CodeFixIconos.ic(n, c);
 // G101 🛒 Vuelta desde Mercado Libre (?code=…&state=ml…): se guarda y se abre la hoja (shared/extras.js); el canje lo hace el servidor.
@@ -1520,25 +1521,25 @@ try {
   setInterval(() => { if (!document.hidden && Cuenta.account) { contarMensajes(); if (ultimoAviso != null) cargarInbox(); } }, 30000);
 })();
 </script>
-<script src="shared/instalar.js"></script>
-<script src="shared/barra.js"></script>
-<script src="shared/auto.js"></script>
-<script src="shared/fotos.js"></script>
-<script src="shared/voz.js"></script>
-<script src="shared/respaldo.js"></script>
-<script src="shared/pagos.js"></script>
-<script src="shared/modulos.js"></script>
-<script src="shared/extras.js"></script>
-<script src="shared/verificar.js"></script>
-<script src="shared/premium.js"></script>
-<script src="shared/ayuda.js"></script>
-<script src="shared/tour.js"></script>
-<script src="shared/datos.js"></script>
-<script src="shared/vitrina.js"></script>
-<script src="shared/ui.js"></script>
-<script src="shared/filtro.js"></script>
-<script src="shared/limpiar.js"></script>
-<script src="shared/buscar.js"></script>
-<script src="shared/empresa.js"></script>
+<script defer src="shared/instalar.js"></script>
+<script defer src="shared/barra.js"></script>
+<script defer src="shared/auto.js"></script>
+<script defer src="shared/fotos.js"></script>
+<script defer src="shared/voz.js"></script>
+<script defer src="shared/respaldo.js"></script>
+<script defer src="shared/pagos.js"></script>
+<script defer src="shared/modulos.js"></script>
+<script defer src="shared/extras.js"></script>
+<script defer src="shared/verificar.js"></script>
+<script defer src="shared/premium.js"></script>
+<script defer src="shared/ayuda.js"></script>
+<script defer src="shared/tour.js"></script>
+<script defer src="shared/datos.js"></script>
+<script defer src="shared/vitrina.js"></script>
+<script defer src="shared/ui.js"></script>
+<script defer src="shared/filtro.js"></script>
+<script defer src="shared/limpiar.js"></script>
+<script defer src="shared/buscar.js"></script>
+<script defer src="shared/empresa.js"></script>
 </body>
 </html>

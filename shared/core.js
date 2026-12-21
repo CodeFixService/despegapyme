@@ -143,7 +143,7 @@
     'stroke-linejoin="round" aria-hidden="true"><use href="#ic-' + (ICO_NOMBRE[n] || n) + '"/></svg>';
   // <span data-ico="paleta"></span> → ícono (se aplica solo al cargar cada pantalla).
   function ponerIconos(raiz) { (raiz || document).querySelectorAll('[data-ico]').forEach((e) => { e.innerHTML = ico(e.dataset.ico); e.removeAttribute('data-ico'); }); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ponerIconos()); else ponerIconos();
+  if (window.CFX_LISTO) CFX_LISTO(() => ponerIconos()); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ponerIconos()); else ponerIconos();
 
   // Logo chico (128 px, fondo blanco) para la barra de arriba: pesa ~6 KB. Acepta archivo o imagen en base64.
   function logoChico(src) {
