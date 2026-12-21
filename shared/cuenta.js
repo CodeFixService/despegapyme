@@ -92,15 +92,8 @@
 
   // Úsalo al abrir cada app: si no hay sesión, vuelve al inicio para ingresar.
   // Ajustes públicos del admin (link de pago, precios). Se guardan para usarlos sin internet.
-  async function settings() {
-    try {
-      const s = await rpc('public_settings');
-      localStorage.setItem('cfx:ajustes', JSON.stringify(s));
-      return s;
-    } catch (e) {
-      try { return JSON.parse(localStorage.getItem('cfx:ajustes')) || {}; } catch (e2) { return {}; }
-    }
-  }
+  // G213 🪶 núcleo cola.js → fresco: no se piden en cada apertura. settings(true) = recién pedidos.
+  const settings = (forzar) => global.CFX_COLA.fresco('cfx:ajustes', () => rpc('public_settings'), { forzar: forzar === true, version: global.Core ? global.Core.version : '' });
 
   // Textos editables (Centro de Mando → Control → Textos): reemplaza los elementos con data-texto="clave".
   function textos() {
@@ -368,7 +361,7 @@
     let nueva = '';
     try { nueva = String((await (await fetch(rootUrl() + 'version.json', { cache: 'no-store' })).json()).version); } catch (e) { return null; }
     if (!nueva || !mayor(nueva, actual)) return null;
-    const ajustes = await settings();
+    const ajustes = await settings(true);
     const liberada = ajustes.version_liberada || '';
     const esAdmin = !!(account && account.is_admin);
     if (!esAdmin && (!liberada || mayor(nueva, liberada))) return null;
