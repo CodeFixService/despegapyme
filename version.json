@@ -1,6 +1,6 @@
 {
-  "version": "7.84",
+  "version": "7.85",
   "bd": "6.28",
   "funcion": "3.10",
-  "notas": "⚙️ Funcionamiento: la app abre más rápido."
+  "notas": "⚙️ Funcionamiento: la app abre más rápido · ✏️ Mejoras: módulos apagados en su propia pestaña."
 }
