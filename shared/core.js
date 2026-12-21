@@ -324,7 +324,6 @@
   // Pie de página con la marca (solo "CodeFix") en todas las pantallas.
   // Versión visible al pie de cada pantalla (para saber si el celular ya se actualizó).
   const APP_VERSION = '7.77';
-  const DB_VERSION = '6.18'; // versión que debe tener la base (supabase/instalar.sql → db_version y version.json → bd)
 
   function marca() {
     const cfg = global.CFX_CONFIG || {};
@@ -431,6 +430,6 @@
   global.Core = {
     codBuscar, RUBROS, plantilla, colorRubro, script,
     store, uid, money, precioNum, precioTxt, esc, toast, registerSW, askNotify, notify, download,
-    backup, restore, readImage, logoChico, fotoChica, comprobante, elegir, confirmar, pedir, copiar, rutOk, facturaHtml, facturaLeer, facturaHoja, rootUrl, linkUrl, marca, tema, ico, ponerIconos, version: APP_VERSION, dbVersion: DB_VERSION
+    backup, restore, readImage, logoChico, fotoChica, comprobante, elegir, confirmar, pedir, copiar, rutOk, facturaHtml, facturaLeer, facturaHoja, rootUrl, linkUrl, marca, tema, ico, ponerIconos, version: APP_VERSION
   };
 })(window);
