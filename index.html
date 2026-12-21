@@ -575,14 +575,16 @@ try {
     try { const r = await Cuenta.rpc('accept_terms'); await Cuenta.rpc('cfx_legal_aceptar', { p_version: (window.CFX_LEGAL || {}).version || 2 }).catch(() => {}); entrar(r); } catch (err) { $('tErr').textContent = err.message; }
   };
 
-  // La app y la base de datos deben ser de la misma versión.
-  const DB_VERSION = '5.2';
+  // La base debe estar al día con lo que pide la app (vive solo en version.json → bd; antes era un '5.2' fijo y el aviso salía siempre).
   async function revisarBase() {
-    let v = '';
-    try { v = await Cuenta.rpc('db_version'); } catch (e) { if (/Sin conexión/.test(e.message)) return; }
-    $('cBase').classList.toggle('hidden', v === DB_VERSION);
-    $('baseTxt').textContent = 'La app es la versión ' + DB_VERSION + ' y la base de datos ' + (v ? 'es la ' + v : 'es anterior a la 3.5') +
-      '. Sin actualizarla, los clientes no ven productos ni ofertas. Corre el paso 3 de la guía (Supabase → SQL Editor).';
+    let v = '', pide = '';
+    try { pide = String((await (await fetch(Core.rootUrl() + 'version.json', { cache: 'no-store' })).json()).bd || ''); } catch (e) { return; }
+    try { v = String(await Cuenta.rpc('db_version') || ''); } catch (e) { if (/Sin conexión/.test(e.message)) return; }
+    if (!pide) return;
+    const vieja = !v || v.split('.').map(Number).reduce((r, n, i) => r || (n - (Number(pide.split('.')[i]) || 0)), 0) < 0;
+    $('cBase').classList.toggle('hidden', !vieja);
+    $('baseTxt').textContent = 'La app pide la base ' + pide + ' y la base de datos ' + (v ? 'es la ' + v : 'es anterior a la 3.5') +
+      '. Sin actualizarla, los clientes no ven productos ni ofertas. Ajustes → ⬆️ Actualizar base (o corre supabase/instalar.sql en Supabase → SQL Editor).';
   }
 
   const APPS = {
