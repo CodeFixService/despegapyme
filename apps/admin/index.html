@@ -5,45 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex, nofollow">
 <title>Panel · Despega Pyme</title>
-<style>body{font:16px system-ui,sans-serif;margin:0;padding:40px 16px;text-align:center;background:#f6f7f9;color:#0f172a}@media (prefers-color-scheme:dark){body{background:#0b1220;color:#e5e7eb}}a{color:#2563eb;font-weight:700}</style>
-<link rel="stylesheet" href="../../shared/vendor/bootstrap-utilities.min.css">
-<link rel="stylesheet" href="../../shared/tema.css">
-<script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
-<script defer src="../../shared/errores.js"></script>
-<script defer src="../../shared/cola.js"></script>
-<script defer src="../../shared/equipos.js"></script>
-<script defer src="../../shared/carga.js"></script>
-<script defer src="../../shared/humano.js"></script>
-<script defer src="../../shared/seguro.js"></script>
-<script defer src="../../shared/iconos.js"></script><!-- QA 1.6: en el <head> -->
-</head>
-<body>
-<!-- G34 · 🧭 El panel de administrador de Despega Pyme ahora está en el Centro de Mando (CM → Apps → Despega Pyme → 🧭 Panel). -->
-<p><span class="ic-e"><svg><use href="#ic-brujula"/></svg></span>El panel ahora está en el <b>Centro de Mando</b>.</p>
-<p><a id="ir" href="https://centromando.codefixservice.workers.dev/admin/">Abrir el Centro de Mando</a></p>
-<script defer src="../../shared/ayuda.js"></script>
-<script type="module">
+<!-- G34 · El panel de administrador vive en el Centro de Mando (CM → Control → Panel). G213: esta página SOLO desvía allá, sin núcleo (sincronizar.py la salta: SALTAR). -->
+<script>
+  // Misma dirección que CFX_AYUDA.panelCM() (nucleo/ayuda.js): dominio de CodeFix si está activo; si no, el Worker del CM.
   (function () {
-    var u = ''; try { u = window.CFX_AYUDA.panelCM(); } catch (e) { u = ''; }
-    if (u) document.getElementById('ir').href = u;
-    location.replace(document.getElementById('ir').href);
+    var h = location.hostname, d = '', u = 'https://centromando.codefixservice.workers.dev/admin/';
+    try { var s = JSON.parse(localStorage.getItem('cfx:sitio') || 'null'); if (s && s.activo && /^[a-z0-9.-]+\.[a-z]{2,24}$/.test(s.dominio || '')) d = s.dominio; } catch (e) { /* sin dominio propio */ }
+    if (d) u = 'https://cm.' + d + '/admin/';
+    else if (/^[^.]+\.[^.]+\.workers\.dev$/.test(h)) u = 'https://centromando.' + h.split('.').slice(1).join('.') + '/admin/';
+    else if (/^despega\../.test(h)) u = 'https://cm.' + h.slice(8) + '/admin/';
+    window.CFX_IR = u; location.replace(u);
   })();
 </script>
-<script defer src="../../shared/instalar.js"></script>
-<script defer src="../../shared/barra.js"></script>
-<script defer src="../../shared/auto.js"></script>
-<script defer src="../../shared/fotos.js"></script>
-<script defer src="../../shared/voz.js"></script>
-<script defer src="../../shared/respaldo.js"></script>
-<script defer src="../../shared/pagos.js"></script>
-<script defer src="../../shared/verificar.js"></script>
-<script defer src="../../shared/premium.js"></script>
-<script defer src="../../shared/datos.js"></script>
-<script defer src="../../shared/vitrina.js"></script>
-<script defer src="../../shared/ui.js"></script>
-<script defer src="../../shared/filtro.js"></script>
-<script defer src="../../shared/limpiar.js"></script>
-<script defer src="../../shared/buscar.js"></script>
-<script defer src="../../shared/empresa.js"></script>
+<noscript><meta http-equiv="refresh" content="0;url=https://centromando.codefixservice.workers.dev/admin/"></noscript>
+<style>body{font:16px system-ui,sans-serif;margin:0;padding:40px 16px;text-align:center;background:#f6f7f9;color:#0f172a}a{color:#2563eb;font-weight:700}@media (prefers-color-scheme:dark){body{background:#0b1220;color:#e5e7eb}a{color:#93c5fd}}</style>
+</head>
+<body>
+<p>El panel ahora está en el <b>Centro de Mando</b>.</p>
+<p><a id="ir" href="https://centromando.codefixservice.workers.dev/admin/">Abrir el Centro de Mando</a></p>
+<script>if (window.CFX_IR) document.getElementById('ir').href = window.CFX_IR;</script>
 </body>
 </html>
