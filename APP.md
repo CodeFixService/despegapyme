@@ -2,7 +2,7 @@
 
 - 📴 G199 (piloto sin internet): Caja → cada venta/gasto/anulación va por CFX_COLA a `caja_registros` (caja_registro_guardar / caja_registros_desde; una fila por registro, varios celulares se juntan al abrir; 1.ª vez sube lo del teléfono sin pisar) · caja_descontar por la cola (ya no stockPend) · caja.json diario sigue · Diseños: publicar_ficha + ficha_datos_guardar por la cola. Prueba: SaaS/pruebas/g199d.js.
 
-Leer esto antes que el código (G42j). Repo Aplicaciones · id `orbita` · Supabase gilsamacgappycibcqhq.
+Leer esto antes que el código (G42j). Repo `despegapyme` (carpeta Aplicaciones) · id `orbita` · Supabase gilsamacgappycibcqhq.
 Tienda online + caja + pedidos para pymes chilenas. Free / Pro / 🧩 módulos (G39: Free compra módulos, Pro -20%).
 
 ## Quién usa qué
@@ -24,7 +24,7 @@ Tienda online + caja + pedidos para pymes chilenas. Free / Pro / 🧩 módulos (
 | `/t/` · `/n/` · `/r/` | Vitrina pública · Crear tienda gratis · Seguimiento de pedido |
 
 ## Archivos clave
-- `shared/core.js` (APP_VERSION l.349 / DB_VERSION l.350), `shared/cuenta.js` (sesión, plan, push, CFX_COMPROBANTE_DATOS al final), `shared/config.js` (⚠️ correo: solo Edit).
+- `shared/core.js` (APP_VERSION ~l.326; G212: sin DB_VERSION, index.html revisarBase compara con version.json → bd), `shared/cuenta.js` (sesión, plan, push, CFX_COMPROBANTE_DATOS al final), `shared/config.js` (⚠️ correo: solo Edit).
 - Del núcleo (NO editar aquí, viene de SaaS/nucleo): auto, ayuda, barra, carga, comprobante, datos, despacho, fotos, humano, iconos, impresora, instalar, modulos, pagos, premium, qr, respaldo, seguro, tema.css, tienda, tour, ui, verificar, vitrina, voz.
 - `worker.js`: vitrina con SEO y vista previa al compartir (Cloudflare).
 - `supabase/instalar.sql` (~9.500 l, db_version() ~l.5363; boleta SII boleta_* solo aquí) · `supabase/functions/enviar` (correo y push).
@@ -34,7 +34,7 @@ Tienda online + caja + pedidos para pymes chilenas. Free / Pro / 🧩 módulos (
 profiles, catalog_items, variantes, pedidos, cupones, links_pago, mp_cuentas, boleta_cuentas, boletas_caja, calificaciones, sellos, avisos_stock, publicaciones, publicacion_vistas, subscribers, user_invites, requests, conexiones, webhooks, webhook_envios, negocio_correo, notifications, notification_reads, push_subscriptions, planes, textos, app_settings, app_secrets, actividad_dia.
 
 ## Versiones
-⚠️ subir con `python3 SaaS/nucleo/versiones.py --subir Aplicaciones` (core.js y version.json juntos; desfasados = bucle de Actualizar). core.js l.326/l.327 + `version.json` (notas = SOLO categorías) + `db_version()` en instalar.sql (~l.5453). Ahora: 7.01 · bd 6.02 · enviar 3.9.
+⚠️ subir con `python3 SaaS/nucleo/versiones.py --subir Aplicaciones` (core.js y version.json juntos; desfasados = bucle de Actualizar). core.js APP_VERSION + `version.json` (notas = SOLO categorías) + `db_version()` en instalar.sql (~l.5453). Ahora: ver `version.json` (al cierre de G212: 7.81 · bd 6.27 · enviar 3.9).
 - G145 a 🌐 Mi dominio: la tienda lo conecta SOLA (Guardar/🔄 Revisar → función enviar acción 'dominio' → `enviar/dominio_tienda.ts` crea/borra el Custom Hostname www.<dominio> en la zona de CodeFix con el token 'cf_token' que el CM copia aquí; datos SIEMPRE de la base: `dominio_cf_datos(uid, antes)` solo servidor). Prueba: SaaS/pruebas/g145a.js.
 
 ## 🗄️ G186 (7.45 · núcleo 3.87)
@@ -128,3 +128,8 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 
 ## ⛓️ G210 🚀 lanzamiento de módulos uno a uno (7.74 · bd 6.25, núcleo 4.12)
 - gancho cfx_modulos_plan_app() (FREE chat, calificaciones, contador · PREMIOS estadísticas, cupones, equipo · resto en espera en orden) + cfx_modulo_usado_app (campañas, proveedores, ML, courier, sucursales, webhooks, medición…) · pro_o_modulo y sellos miran cfx_modulo_ve · pop-up 🚀 al lanzar (núcleo lanzamientos.sql + ayuda.js). Lo lanza Josué en CM → 🧩 Módulos → 🚀 Lanzamientos. Detalle: SaaS/docs/CADENA-G210.md.
+
+## ⛓️ G212 lo que quedó de la revisión (7.81 · bd 6.27, núcleo 4.16)
+- 🐞 aviso "Falta actualizar la base" al admin: comparaba con '5.2' fijo → ahora con version.json → bd (solo avisa si la base es más vieja) · DB_VERSION fuera de core.js.
+- IA avanzada (7.78 reintenta descargas · 7.79 descarga por trozos): ese código vive en el NÚCLEO `nucleo/ia.js` (si se edita `shared/ia.js` aquí, el próximo sincronizar lo borra).
+- Recurrentes = CFX_RECURRENTE del núcleo (➕ Nueva → select[name=producto]; Entrega en [data-env], oculta para servicios) · 🛒 Mercado Libre sale 🔜 (G163) sin la app del admin: no se deja probar · 🌐 dominio gratis para todos desde G206 (su ficha APAGADA).
