@@ -129,7 +129,7 @@
   // Con cuenta de esta tienda: directo a su app.
   try {
     const a = await Cuenta.refresh();
-    if (a && a.role === 'client' && a.negocio_id === t.id) { location.replace('../apps/catalogo/'); return; }
+    if (a && a.role === 'client' && a.negocio_id === t.id && !/(?:^|[#&])(encargo|garantia|oferta|arriendo)=/.test(location.hash)) { location.replace('../apps/catalogo/'); return; }  // G211 p5: el link de un aviso (#encargo=…) se queda aquí
     if (a) { $('bIngresar').textContent = 'Mi app'; $('cCuenta').classList.add('hidden'); }
   } catch (e) { /* sin sesión */ }
   document.title = t.empresa + ' · Despega Pyme';
