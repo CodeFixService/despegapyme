@@ -1,6 +1,6 @@
 {
-  "version": "7.79",
+  "version": "7.80",
   "bd": "6.26",
   "funcion": "3.9",
-  "notas": "🛠️ Arreglo: la IA avanzada se descarga por partes; si se corta la conexión sigue desde donde quedó."
+  "notas": "🔐 Ingreso más claro: muestra quién presta el servicio y qué contraseña usar."
 }
