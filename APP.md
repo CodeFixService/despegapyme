@@ -123,7 +123,7 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 ## ⛓️ G209 dominio + módulos universales (7.73 · bd 6.24, núcleo 4.11)
 - Módulos núcleo (APAGADOS): 📦 encargos (caja_registros) · 🛡️ garantías · 📋 ficha en el producto · 📏 tallas · 📅 arriendos (caja_registros; devolución de depósito = gasto) · 💬 ofertas (Más → Vender más → 💬 Ofertas de clientes; tienda t/ #cOfertasCli con sus productos, link #oferta=). Local = la tienda; ganchos cfx_encargos_yo/llave/nombre_app (los usa _cfx_loc_*). Detalle: SaaS/CADENA.md. Prueba: SaaS/pruebas/g209p1…p6.
 
-## ⛓️ G211 🛠️ arreglos de la revisión de las 6 apps (7.75 · bd 6.26, núcleo 4.13)
+## ⛓️ G211 🛠️ arreglos de la revisión de las 6 apps (7.76 · bd 6.26, núcleo 4.14)
 - Vitrina t/ y catalogo usan CFX_VARIANTES (volvió el catálogo) · gancho cfx_negocio_rubro_app (1.ª palabra del rubro) · cfx_aviso_cliente_app (push a la cuenta cliente de la tienda por teléfono; t/ respeta #encargo/#garantia/#oferta/#arriendo). Pruebas g211p1…p6. Detalle: docs/CADENA-G211.md (en el CM).
 
 ## ⛓️ G210 🚀 lanzamiento de módulos uno a uno (7.74 · bd 6.25, núcleo 4.12)
