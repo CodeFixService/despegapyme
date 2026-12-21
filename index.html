@@ -478,7 +478,7 @@ try {
     $('lBtn').textContent = { in: 'Ingresar', up: 'Crear cuenta', olvide: 'Enviar enlace' }[m];
     $('lErr').textContent = '';
   }
-  if (window.CFX_QR) CFX_QR.iniciar({ sb: Cuenta.sb, funcion: 'enviar', qrLib: 'shared/vendor/qrcode.js', alEntrar: async () => entrar(await Cuenta.refresh()) });
+  if (window.CFX_QR) CFX_QR.iniciar({ sb: Cuenta.sb, funcion: 'enviar', qrLib: 'shared/vendor/qrcode.js', alEntrar: async () => entrar(await conMods(await Cuenta.refresh())) });
   $('tIn').onclick = () => setModo('in');
   $('tUp').onclick = () => setModo('up');
   $('lOlvide').onclick = (e) => { e.preventDefault(); setModo('olvide'); };
@@ -513,7 +513,7 @@ try {
         setModo('in');
         $('lErr').textContent = '✅ Cuenta creada. Confirma tu correo con el enlace que te enviamos y luego ingresa.';
       } else {
-        entrar(await Cuenta.signIn(email, pass));
+        entrar(await conMods(await Cuenta.signIn(email, pass)));
       }
     } catch (err) { $('lErr').textContent = err.message; }
     finally { $('lBtn').disabled = false; }
@@ -527,7 +527,7 @@ try {
       await Cuenta.setPassword($('rPass').value);
       Core.toast('Contraseña actualizada');
       recuperando = false;
-      entrar(await Cuenta.refresh());
+      entrar(await conMods(await Cuenta.refresh()));
     } catch (err) { $('rErr').textContent = err.message; }
   };
 
@@ -606,6 +606,9 @@ try {
   };
 
   let MODT = null;
+  // Módulos que esta tienda ve encendidos (cfx_modulos), para armar el Más. Sin red o lento: se arma igual con lo que trae la cuenta.
+  let MODG = {};
+  const conMods = async (acc) => { if (window.CFX_MODULOS_TIENDA) CFX_MODULOS_TIENDA.puede = (k) => Cuenta.puede(k); if (acc && acc.role !== 'client') MODG = (await Promise.race([Cuenta.modulos(), new Promise((r) => setTimeout(r, 2500))])) || {}; return acc; };
   function pintar(acc) {
     const cliente = acc.role === 'client';
     $('hola').textContent = 'Hola' + (acc.empresa ? ', ' + acc.empresa : '');
@@ -648,16 +651,18 @@ try {
     if (window.CFX_MENU && !caja.dataset.pf) {
       caja.dataset.pf = '1'; caja.classList.remove('card');
       const ir = (u) => ({ ir: u }), equipo = acc.role === 'equipo';
+      // Módulo(s) de la opción: con alguno encendido va en su categoría; sin ninguno, a la pestaña "Apagados" con candado.
+      const mod = (...ks) => ks.some((k) => Cuenta.puede(k) && MODG[k] !== false) ? { dato: '' } : { dato: acc.mods ? '🔒' : '🔒 PRO', apagado: true };
       const L = [
-        ...(dueno ? [['apps/caja/#productos', 'bolsa', 'Productos, fotos y stock'], ['apps/fichas/#clientes', 'usuarios', 'Clientes'], ['apps/pedidos/?v=cupones', 'ticket', 'Cupones y sellos'],
-          ['apps/pedidos/?v=stats', 'grafico', 'Estadísticas'], ['apps/catalogo/?v=ofertas', 'ojo', 'Ver mi tienda como cliente'], ['apps/mensajes/', 'chat', 'Mensajes']]
-          .map(([u, i, t]) => Object.assign({ k: 'n-' + i, ico: Core.ico(i), t, grupo: 'Tu negocio' }, ir(u))) : []),
+        ...(dueno ? [['apps/caja/#productos', 'bolsa', 'Productos, fotos y stock'], ['apps/fichas/#clientes', 'usuarios', 'Clientes'], ['apps/pedidos/?v=cupones', 'ticket', 'Cupones y sellos', ['cupones', 'sellos']],
+          ['apps/pedidos/?v=stats', 'grafico', 'Estadísticas', ['estadisticas']], ['apps/catalogo/?v=ofertas', 'ojo', 'Ver mi tienda como cliente'], ['apps/mensajes/', 'chat', 'Mensajes']]
+          .map(([u, i, t, ms]) => Object.assign({ k: 'n-' + i, ico: Core.ico(i), t, grupo: 'Tu negocio' }, ir(u), ms && mod(...ms))) : []),
         dueno && { k: 'tienda', ico: '🏪', t: 'Mi tienda', d: 'Logo, WhatsApp, horario, pagos y correo', grupo: 'Tu tienda', nodo: $('cTienda') },
         dueno && { k: 'links', ico: '💳', t: 'Pagos', d: 'Links de pago del cliente', grupo: 'Tu tienda', nodo: $('cLinks') },
         dueno && { k: 'despacho', ico: '🚚', t: 'Despacho', grupo: 'Tu tienda', nodo: $('cDespacho') },
         dueno && { k: 'boleta', ico: '🧾', t: 'Boletas', d: 'Boleta SII de tus pedidos', grupo: 'Tu tienda', nodo: $('cBoleta') },
         dueno && { k: 'dominio', ico: '🌐', t: 'Mi dominio', d: 'Tu tienda en mitienda.cl', grupo: 'Tu tienda', nodo: $('cDominio') },
-        dueno && { k: 'equipo', ico: '🧑‍🍳', t: 'Mi equipo', dato: Cuenta.puede('equipo') ? '' : acc.mods ? '🧩' : 'PRO', grupo: 'Tu tienda', nodo: $('cEquipo') },
+        dueno && { k: 'equipo', ico: '🧑‍🍳', t: 'Mi equipo', ...mod('equipo'), grupo: 'Tu tienda', nodo: $('cEquipo') },
         // G96 🧩 módulos de tienda (shared/extras.js): cada uno en su hoja; sin el módulo, qué hace + ▶️ Probar.
         ...(dueno && window.EXTRAS ? [['giftcards', '🎁', 'Gift cards', 'Véndelas y canjéalas en la Caja o el carrito', 'giftcards', 'Vender más'],
           ['carritos', '🛒', 'Carritos olvidados', 'Escríbeles por WhatsApp', 'carrito', 'Vender más'],
@@ -668,31 +673,31 @@ try {
           ['estudio', '🎬', 'Estudio de contenido', 'Ideas para tus redes listas para copiar', 'estudio', 'Vender más'],
           ['mercadolibre', '🛒', 'Mercado Libre', 'Stock unido con tus publicaciones', 'mercadolibre', 'Vender más'],
           ['courier', '🚚', 'Courier Chilexpress', 'Cotiza y saca la etiqueta del pedido', 'courier', 'Tu tienda']]
-          .map(([k, ico, t, d, m, grupo]) => ({ k, ico, t, d, grupo, dato: Cuenta.puede(m) ? '' : acc.mods ? '🧩' : 'PRO', abrir: (z) => EXTRAS[k](z, { probar: probarMod }) })) : []),
+          .map(([k, ico, t, d, m, grupo]) => ({ k, ico, t, d, grupo, ...mod(m), abrir: (z) => EXTRAS[k](z, { probar: probarMod }) })) : []),
         // G141 a 🔗 Mis redes (núcleo vitrina.js): pega el link → botón con ícono en tu tienda. Las de antes (Mi vitrina) se muestran hasta guardar.
         dueno && window.CodeFixVitrina && CodeFixVitrina.redes && { k: 'misredes', ico: '🔗', t: 'Mis redes', d: 'Instagram, TikTok… con ícono en tu tienda', grupo: 'Tu tienda', abrir: async (z) => {
           let p = {}; try { p = ((await Cuenta.rpc('tienda_info', { p_negocio: acc.id })) || {}).perfil || {}; } catch (e) { /* sin red */ }
           CodeFixVitrina.redes.editor(z, { rpc: (f, x) => Cuenta.rpc(f, x), viejas: CodeFixVitrina.redes.deViejas(p) }); } },
         // G205 c ⭐ Reseñas en Google (núcleo CFX_RESENAS · módulo 'resenas'): el cliente que califica con 4-5 ★ recibe el link.
-        dueno && window.CFX_RESENAS && { k: 'resenas', ico: '⭐', t: 'Reseñas en Google', d: 'Al cliente feliz le pedimos su reseña', grupo: 'Vender más', dato: Cuenta.puede('resenas') ? '' : acc.mods ? '🧩' : 'PRO',
+        dueno && window.CFX_RESENAS && { k: 'resenas', ico: '⭐', t: 'Reseñas en Google', d: 'Al cliente feliz le pedimos su reseña', grupo: 'Vender más', ...mod('resenas'),
           abrir: (z) => CFX_RESENAS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod }) },
         // G209 c 📦 Encargos con abono (núcleo CFX_ENCARGOS · módulo 'encargos'): lo que no hay → abono (Caja) → llegó (aviso) → entregado. Equipo con caja también.
-        (dueno || equipo) && window.CFX_ENCARGOS && { k: 'encargos', ico: '📦', t: 'Encargos con abono', d: 'Lo que no tienes: abono y aviso al llegar', grupo: 'Vender más', dato: Cuenta.puede('encargos') ? '' : acc.mods ? '🧩' : 'PRO',
+        (dueno || equipo) && window.CFX_ENCARGOS && { k: 'encargos', ico: '📦', t: 'Encargos con abono', d: 'Lo que no tienes: abono y aviso al llegar', grupo: 'Vender más', ...mod('encargos'),
           abrir: (z) => CFX_ENCARGOS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, linkPublico: () => hoyLink }) },
         // G209 d 🛡️ Garantías · 📋 Ficha técnica · 📏 Guía de tallas (núcleo; módulos 'garantias', 'ficha', 'tallas'; llegan APAGADOS).
-        (dueno || equipo) && window.CFX_GARANTIAS && { k: 'garantias', ico: '🛡️', t: 'Garantías', d: 'De lo que vendes: el cliente la ve y la usa', grupo: 'Vender más', dato: Cuenta.puede('garantias') ? '' : acc.mods ? '🧩' : 'PRO',
+        (dueno || equipo) && window.CFX_GARANTIAS && { k: 'garantias', ico: '🛡️', t: 'Garantías', d: 'De lo que vendes: el cliente la ve y la usa', grupo: 'Vender más', ...mod('garantias'),
           abrir: (z) => CFX_GARANTIAS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, link: (tk) => (hoyLink || location.origin + '/t/') + '#garantia=' + tk }) },
-        dueno && window.CFX_FICHA && { k: 'ficha', ico: '📋', t: 'Ficha técnica', d: 'Tus campos en cada producto', grupo: 'Vender más', dato: Cuenta.puede('ficha') ? '' : acc.mods ? '🧩' : 'PRO',
+        dueno && window.CFX_FICHA && { k: 'ficha', ico: '📋', t: 'Ficha técnica', d: 'Tus campos en cada producto', grupo: 'Vender más', ...mod('ficha'),
           abrir: (z) => CFX_FICHA.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, plantilla: 'producto' }) },
-        dueno && window.CFX_TALLAS && { k: 'tallas', ico: '📏', t: 'Guía de tallas', d: 'El cliente ve su talla en tu tienda', grupo: 'Vender más', dato: Cuenta.puede('tallas') ? '' : acc.mods ? '🧩' : 'PRO',
+        dueno && window.CFX_TALLAS && { k: 'tallas', ico: '📏', t: 'Guía de tallas', d: 'El cliente ve su talla en tu tienda', grupo: 'Vender más', ...mod('tallas'),
           abrir: (z) => CFX_TALLAS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod }) },
         // G209 e 📅 Arriendos (núcleo CFX_ARRIENDOS · módulo 'arriendos'; llega APAGADO): equipos, ropa… por hora/día/mes; cobros a la Caja; el cliente pide y firma en tu tienda.
-        (dueno || equipo) && window.CFX_ARRIENDOS && { k: 'arriendos', ico: '📅', t: 'Arriendos', d: 'Equipos o ropa por hora, día o mes', grupo: 'Vender más', dato: Cuenta.puede('arriendos') ? '' : acc.mods ? '🧩' : 'PRO',
+        (dueno || equipo) && window.CFX_ARRIENDOS && { k: 'arriendos', ico: '📅', t: 'Arriendos', d: 'Equipos o ropa por hora, día o mes', grupo: 'Vender más', ...mod('arriendos'),
           abrir: (z) => CFX_ARRIENDOS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, link: (tk) => (hoyLink || location.origin + '/t/') + '#arriendo=' + tk }) },
         // G209 f 💬 Ofertas con plazo (núcleo CFX_OFERTAS · módulo 'ofertas'; llega APAGADO): el cliente ofrece un precio en tu tienda; 3 días para ✅/❌/🔁.
-        (dueno || equipo) && window.CFX_OFERTAS && { k: 'ofertas', ico: '💬', t: 'Ofertas de clientes', d: 'Te ofrecen un precio: aceptas, rechazas o contraofertas', grupo: 'Vender más', dato: Cuenta.puede('ofertas') ? '' : acc.mods ? '🧩' : 'PRO',
+        (dueno || equipo) && window.CFX_OFERTAS && { k: 'ofertas', ico: '💬', t: 'Ofertas de clientes', d: 'Te ofrecen un precio: aceptas, rechazas o contraofertas', grupo: 'Vender más', ...mod('ofertas'),
           abrir: (z) => CFX_OFERTAS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, link: (tk) => (hoyLink || location.origin + '/t/') + '#oferta=' + tk }) },
-        dueno && { k: 'redes', ico: '📲', t: 'Vender en redes', d: 'WhatsApp, Google, Instagram y medir anuncios', grupo: 'Vender más', nodo: $('cRedes') },
+        dueno && { k: 'redes', ico: '📲', t: 'Vender en redes', d: 'WhatsApp, Google, Instagram y medir anuncios', grupo: 'Vender más', ...mod('redes', 'webhooks', 'medicion'), nodo: $('cRedes') },
         !equipo && { k: 'premium', ico: '⭐', t: dueno && acc.mods ? 'Mi plan y módulos' : 'Mi plan', dato: acc.is_admin ? 'Admin' : acc.is_pro ? 'PRO' : 'Free', grupo: 'Tu plan', nodo: $('cPlan') },
         // G156: cliente → su tienda y Mi Caja van en el menú (bajo su perfil), no en tarjetas sueltas arriba.
         cliente && acc.negocio && { k: 'mitienda', ico: Core.ico('bolsa'), t: 'Tu tienda: ' + acc.negocio, d: 'Ofertas, productos y tus pedidos', grupo: 'Tu tienda', ir: 'apps/catalogo/?v=ofertas' },
@@ -1157,13 +1162,15 @@ try {
     const caja = (t, v, donde, n) => '<div class="rd-item"><b>' + t + '</b>' + (n > 1 ? '<textarea readonly rows="' + Math.max(n, Math.ceil(v.length / 28) + 1) + '">' + e(v) + '</textarea>' : '<input readonly value="' + e(v) + '">') +
       '<div class="rd-pie"><small class="muted">' + donde + '</small><button type="button" class="small alt" data-rd-copiar="' + e(v) + '">' + IC('portapapeles') + 'Copiar</button></div></div>';
     const bienvenida = '¡Hola! 👋 Gracias por escribir a ' + r.empresa + '. Mira el catálogo y haz tu pedido aquí: ' + tienda;
-    let h = '<h3>' + IC('chat') + 'WhatsApp Business</h3><p class="muted" style="margin:0 0 8px">Copia y pega en tu WhatsApp Business. Todo lleva a tu tienda, donde el cliente ve precios y stock al día.</p>' +
+    const abierto = Cuenta.puede('redes') && MODG.redes !== false;  // 🔒 módulo 'redes': sin él, solo qué hace y el botón para verlo
+    let h = !abierto ? '<h3>' + IC('candado') + 'WhatsApp, Google e Instagram</h3><p class="muted">Tu tienda lista para WhatsApp Business y tu catálogo en Google e Instagram, siempre al día. ' + (r.modulo ? 'Es un módulo.' : 'Es de la versión Pro.') + '</p><div class="btns"><button type="button" class="small" data-rd="modredes">' + (r.modulo ? IC('apps') + 'Ver el módulo' : IC('estrella', 'oro') + 'Ver Pro') + '</button></div>'
+      : '<h3>' + IC('chat') + 'WhatsApp Business</h3><p class="muted" style="margin:0 0 8px">Copia y pega en tu WhatsApp Business. Todo lleva a tu tienda, donde el cliente ve precios y stock al día.</p>' +
       caja(IC('enlace') + 'Link de tu tienda', tienda, 'WhatsApp Business → ' + IC('ajustes', 'en') + ' Herramientas para la empresa → Perfil de empresa → Sitio web.', 1) +
       caja(IC('mano') + 'Mensaje de bienvenida', bienvenida, 'Herramientas para la empresa → Mensaje de bienvenida (y Mensaje de ausencia).', 3) +
       caja(IC('rayo') + 'Respuesta rápida', '🛍️ Nuestro catálogo con precios: ' + tienda, 'Herramientas para la empresa → Respuestas rápidas → ' + IC('mas', 'en') + ' · atajo: catalogo', 2) +
       (tel.length >= 8 ? caja(IC('celular') + 'Link para que te escriban', 'https://wa.me/' + tel + '?text=' + encodeURIComponent('Hola 👋 Quiero hacer un pedido'), 'Pégalo en la bio de Instagram, Facebook o TikTok: abre tu WhatsApp con el mensaje listo.', 1)
         : '<p class="muted">' + IC('celular') + 'Agrega tu WhatsApp en <a href="#" data-rd-ir="tienda">Mi tienda</a> para tener el link directo a tu chat.</p>');
-    h += '<h3>' + IC('carro') + 'Catálogo para Google e Instagram</h3><p class="muted" style="margin:0 0 8px">Un link con todos tus productos (nombre, precio, foto, stock). Se actualiza solo cada hora; los productos sin precio no salen.</p>' +
+    if (abierto) h += '<h3>' + IC('carro') + 'Catálogo para Google e Instagram</h3><p class="muted" style="margin:0 0 8px">Un link con todos tus productos (nombre, precio, foto, stock). Se actualiza solo cada hora; los productos sin precio no salen.</p>' +
       caja(IC('caja') + 'Link del catálogo', feedUrl, '<b>Google</b>: merchants.google.com → Productos → Agregar productos → Archivo → Link (URL) → pega → cada día.<br>' +
         '<b>Instagram y Facebook</b>: business.facebook.com/commerce → tu catálogo → Orígenes de datos → Feed de datos → Programado → pega → cada día.', 1);
     const w = r.webhook;
@@ -1193,6 +1200,7 @@ try {
     if (ir) { ev.preventDefault(); return MENU_O && MENU_O.abrir(ir.dataset.rdIr); }
     if (!b) return;
     const a = b.dataset.rd;
+    if (a === 'modredes') { if (Cuenta.conModulos()) probarMod('redes'); else if (MENU_O) MENU_O.abrir('premium'); return; }
     if (a === 'revisar-dom') { domEstado = 'revisando'; pintarDominio(); await conectarDominio(); return revisarDominio(web.dominio); }
     if (a === 'medir' || a === 'dominio' || a === 'sin-dominio') {
       b.disabled = true;
@@ -1508,7 +1516,7 @@ try {
     } catch (err) { Core.toast(err.message); }
   };
 
-  Cuenta.refresh().then(entrar).catch(() => entrar(Cuenta.account));
+  Cuenta.refresh().then(conMods).then(entrar).catch(() => entrar(Cuenta.account));
   setInterval(() => { if (!document.hidden && Cuenta.account) { contarMensajes(); if (ultimoAviso != null) cargarInbox(); } }, 30000);
 })();
 </script>

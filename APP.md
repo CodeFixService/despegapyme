@@ -135,3 +135,7 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 - Recurrentes = CFX_RECURRENTE del núcleo (➕ Nueva → select[name=producto]; Entrega en [data-env], oculta para servicios) · 🛒 Mercado Libre sale 🔜 (G163) sin la app del admin: no se deja probar · 🌐 dominio gratis para todos desde G206 (su ficha APAGADA).
 - 🎨 Íconos (7.83 · núcleo 4.18 · bd y función sin cambio): emoji de la interfaz sin dibujo → se agrega en centromando/nucleo/iconos.js (catálogo P + asignar) y se sincroniza; nunca a mano en la app. Avatares y selectores de emojis quedan a color (contenido).
 - 🛟 G214 (7.82 · bd 6.28 · núcleo 4.17 · enviar 3.10): capturador universal de errores = shared/errores.js (núcleo, PRIMERO en el <head>). Llega APAGADO. Se prende por app en CM → Control → 🩺 Salud. Error que un catch esconde → CFX_ERRORES.falla(e, 'dónde'). Función nueva que solo lee → node SaaS/pruebas/lecturas.js. Detalle: SaaS/docs/CADENA-G214.md.
+
+## 🔒 G215 (7.84 · núcleo 4.19) Apagados
+- Más del dueño: la opción de un módulo sin encender lleva `...mod('clave')` (apagado + 🔒) → pestaña **Apagados** (núcleo CFX_CATEGORIAS.agrupar); al encenderse vuelve sola a su categoría. Opción nueva de un módulo → usar `mod()`.
+- 📲 Vender en redes: sin el módulo 'redes' el kit de WhatsApp y el catálogo quedan con candado (antes los veía cualquiera). Prueba: SaaS/pruebas/g215.js.
