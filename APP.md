@@ -24,6 +24,7 @@ Tienda online + caja + pedidos para pymes chilenas. Free / Pro / 🧩 módulos (
 | `/t/` · `/n/` · `/r/` | Vitrina pública · Crear tienda gratis · Seguimiento de pedido |
 
 ## Archivos clave
+- G213: `Cuenta.settings()` = ajustes guardados en el teléfono (CFX_COLA.fresco); `Cuenta.settings(true)` = recién pedidos. Prueba: SaaS/pruebas/g213p5.js.
 - `shared/core.js` (APP_VERSION ~l.326; G212: sin DB_VERSION, index.html revisarBase compara con version.json → bd), `shared/cuenta.js` (sesión, plan, push, CFX_COMPROBANTE_DATOS al final), `shared/config.js` (⚠️ correo: solo Edit).
 - Del núcleo (NO editar aquí, viene de SaaS/nucleo): auto, ayuda, barra, carga, comprobante, datos, despacho, fotos, humano, iconos, impresora, instalar, modulos, pagos, premium, qr, respaldo, seguro, tema.css, tienda, tour, ui, verificar, vitrina, voz.
 - `worker.js`: vitrina con SEO y vista previa al compartir (Cloudflare).
