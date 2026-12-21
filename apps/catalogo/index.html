@@ -12,15 +12,15 @@
 <link rel="stylesheet" href="../../shared/core.css">
 <link rel="stylesheet" href="../../shared/tema.css">
 <script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
-<script defer src="../../shared/errores.js"></script>
-<script defer src="../../shared/cola.js"></script>
-<script defer src="../../shared/equipos.js"></script>
-<script defer src="../../shared/seguro.js"></script>
-<script defer src="../../shared/carga.js"></script>
-<script defer src="../../shared/humano.js"></script>
-<script defer src="../../shared/iconos.js"></script><!-- QA 1.5: en el <head>, así CodeFixIconos.ic() existe para el script de la página -->
-<script defer src="../../shared/core.js"></script>
-<script defer src="../../shared/despacho.js"></script>
+<script defer fetchpriority="high" src="../../shared/errores.js"></script>
+<script defer fetchpriority="high" src="../../shared/cola.js"></script>
+<script defer fetchpriority="high" src="../../shared/equipos.js"></script>
+<script defer fetchpriority="high" src="../../shared/seguro.js"></script>
+<script defer fetchpriority="high" src="../../shared/carga.js"></script>
+<script defer fetchpriority="high" src="../../shared/humano.js"></script>
+<script defer fetchpriority="high" src="../../shared/iconos.js"></script><!-- QA 1.5: en el <head>, así CodeFixIconos.ic() existe para el script de la página -->
+<script defer fetchpriority="high" src="../../shared/core.js"></script>
+<script defer fetchpriority="high" src="../../shared/despacho.js"></script>
 <style>
   body { padding-bottom: 96px; }
   .seg { display: flex; gap: 6px; background: var(--field); border: 1px solid var(--line); border-radius: 99px; padding: 4px; margin-bottom: 14px; }
@@ -210,10 +210,10 @@
 <div class="zoom hidden" id="zoom" role="dialog" aria-label="Foto del producto"><img id="zoomImg" alt=""></div>
 <div class="carro hidden" id="barra"><button class="ok" id="bVerCarro"><span id="barTxt"><span class="ic-e"><svg><use href="#ic-carro"/></svg></span>Ver pedido</span><span id="barTotal"></span></button></div>
 
-<script defer src="../../shared/config.js"></script>
-<script defer src="../../shared/vendor/supabase.js"></script>
-<script defer src="../../shared/cuenta.js"></script>
-<script defer src="../../shared/extras.js"></script>
+<script defer fetchpriority="high" src="../../shared/config.js"></script>
+<script defer fetchpriority="high" src="../../shared/vendor/supabase.js"></script>
+<script defer fetchpriority="high" src="../../shared/cuenta.js"></script>
+<script defer fetchpriority="high" src="../../shared/extras.js"></script>
 <script type="module">
 (async function () {
   const $ = (id) => document.getElementById(id);
@@ -827,18 +827,18 @@
   vista(['ofertas', 'pedidos'].includes(v) && !(v === 'pedidos' && !comprador) ? v : 'productos');
 })();
 </script>
-<script defer src="../../shared/instalar.js"></script>
-<script defer src="../../shared/barra.js"></script>
-<script defer src="../../shared/auto.js"></script>
-<script defer src="../../shared/fotos.js"></script>
-<script defer src="../../shared/voz.js"></script>
-<script defer src="../../shared/respaldo.js"></script>
-<script defer src="../../shared/pagos.js"></script>
-<script defer src="../../shared/comprobante.js"></script>
-<script defer src="../../shared/impresora.js"></script>
-<script defer src="../../shared/verificar.js"></script>
-<script defer src="../../shared/premium.js"></script>
-<script defer src="../../shared/ayuda.js"></script>
+<script defer fetchpriority="high" src="../../shared/instalar.js"></script>
+<script defer fetchpriority="high" src="../../shared/barra.js"></script>
+<script defer fetchpriority="high" src="../../shared/auto.js"></script>
+<script defer fetchpriority="high" src="../../shared/fotos.js"></script>
+<script defer fetchpriority="high" src="../../shared/voz.js"></script>
+<script defer fetchpriority="high" src="../../shared/respaldo.js"></script>
+<script defer fetchpriority="high" src="../../shared/pagos.js"></script>
+<script defer fetchpriority="high" src="../../shared/comprobante.js"></script>
+<script defer fetchpriority="high" src="../../shared/impresora.js"></script>
+<script defer fetchpriority="high" src="../../shared/verificar.js"></script>
+<script defer fetchpriority="high" src="../../shared/premium.js"></script>
+<script defer fetchpriority="high" src="../../shared/ayuda.js"></script>
 <script type="module">
 // Opciones como botones: elegir uno marca la opción del producto (el carrito sigue leyendo el select).
 function colorDe(o) {
@@ -854,13 +854,13 @@ document.addEventListener('click', (e) => {
   it.querySelectorAll('.opc-ch').forEach((x) => x.classList.toggle('on', x === b));
 });
 </script>
-<script defer src="../../shared/tienda.js"></script>
-<script defer src="../../shared/datos.js"></script>
-<script defer src="../../shared/vitrina.js"></script>
-<script defer src="../../shared/ui.js"></script>
-<script defer src="../../shared/filtro.js"></script>
-<script defer src="../../shared/limpiar.js"></script>
-<script defer src="../../shared/buscar.js"></script>
-<script defer src="../../shared/empresa.js"></script>
+<script defer fetchpriority="high" src="../../shared/tienda.js"></script>
+<script defer fetchpriority="high" src="../../shared/datos.js"></script>
+<script defer fetchpriority="high" src="../../shared/vitrina.js"></script>
+<script defer fetchpriority="high" src="../../shared/ui.js"></script>
+<script defer fetchpriority="high" src="../../shared/filtro.js"></script>
+<script defer fetchpriority="high" src="../../shared/limpiar.js"></script>
+<script defer fetchpriority="high" src="../../shared/buscar.js"></script>
+<script defer fetchpriority="high" src="../../shared/empresa.js"></script>
 </body>
 </html>
