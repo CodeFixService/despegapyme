@@ -1,2 +1,2 @@
 // Versión de una línea para pegar en el editor de Supabase (carga index.ts desde GitHub).
-import 'https://raw.githubusercontent.com/CodeFixService/despegapyme/811ab63d42438d33396c5f9ed35fce590c874fa7/supabase/functions/enviar/index.ts';
+import 'https://raw.githubusercontent.com/CodeFixService/despegapyme/6b4c68eb4bac6e3354366a18a5b089b101981c05/supabase/functions/enviar/index.ts';
