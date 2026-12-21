@@ -8,41 +8,42 @@
 <style>body{font:16px system-ui,sans-serif;margin:0;padding:40px 16px;text-align:center;background:#f6f7f9;color:#0f172a}@media (prefers-color-scheme:dark){body{background:#0b1220;color:#e5e7eb}}a{color:#2563eb;font-weight:700}</style>
 <link rel="stylesheet" href="../../shared/vendor/bootstrap-utilities.min.css">
 <link rel="stylesheet" href="../../shared/tema.css">
-<script src="../../shared/errores.js"></script>
-<script src="../../shared/cola.js"></script>
-<script src="../../shared/equipos.js"></script>
-<script src="../../shared/carga.js"></script>
-<script src="../../shared/humano.js"></script>
-<script src="../../shared/seguro.js"></script>
-<script src="../../shared/iconos.js"></script><!-- QA 1.6: en el <head> -->
+<script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
+<script defer src="../../shared/errores.js"></script>
+<script defer src="../../shared/cola.js"></script>
+<script defer src="../../shared/equipos.js"></script>
+<script defer src="../../shared/carga.js"></script>
+<script defer src="../../shared/humano.js"></script>
+<script defer src="../../shared/seguro.js"></script>
+<script defer src="../../shared/iconos.js"></script><!-- QA 1.6: en el <head> -->
 </head>
 <body>
 <!-- G34 · 🧭 El panel de administrador de Despega Pyme ahora está en el Centro de Mando (CM → Apps → Despega Pyme → 🧭 Panel). -->
 <p><span class="ic-e"><svg><use href="#ic-brujula"/></svg></span>El panel ahora está en el <b>Centro de Mando</b>.</p>
 <p><a id="ir" href="https://centromando.codefixservice.workers.dev/admin/">Abrir el Centro de Mando</a></p>
-<script src="../../shared/ayuda.js"></script>
-<script>
+<script defer src="../../shared/ayuda.js"></script>
+<script type="module">
   (function () {
     var u = ''; try { u = window.CFX_AYUDA.panelCM(); } catch (e) { u = ''; }
     if (u) document.getElementById('ir').href = u;
     location.replace(document.getElementById('ir').href);
   })();
 </script>
-<script src="../../shared/instalar.js"></script>
-<script src="../../shared/barra.js"></script>
-<script src="../../shared/auto.js"></script>
-<script src="../../shared/fotos.js"></script>
-<script src="../../shared/voz.js"></script>
-<script src="../../shared/respaldo.js"></script>
-<script src="../../shared/pagos.js"></script>
-<script src="../../shared/verificar.js"></script>
-<script src="../../shared/premium.js"></script>
-<script src="../../shared/datos.js"></script>
-<script src="../../shared/vitrina.js"></script>
-<script src="../../shared/ui.js"></script>
-<script src="../../shared/filtro.js"></script>
-<script src="../../shared/limpiar.js"></script>
-<script src="../../shared/buscar.js"></script>
-<script src="../../shared/empresa.js"></script>
+<script defer src="../../shared/instalar.js"></script>
+<script defer src="../../shared/barra.js"></script>
+<script defer src="../../shared/auto.js"></script>
+<script defer src="../../shared/fotos.js"></script>
+<script defer src="../../shared/voz.js"></script>
+<script defer src="../../shared/respaldo.js"></script>
+<script defer src="../../shared/pagos.js"></script>
+<script defer src="../../shared/verificar.js"></script>
+<script defer src="../../shared/premium.js"></script>
+<script defer src="../../shared/datos.js"></script>
+<script defer src="../../shared/vitrina.js"></script>
+<script defer src="../../shared/ui.js"></script>
+<script defer src="../../shared/filtro.js"></script>
+<script defer src="../../shared/limpiar.js"></script>
+<script defer src="../../shared/buscar.js"></script>
+<script defer src="../../shared/empresa.js"></script>
 </body>
 </html>
