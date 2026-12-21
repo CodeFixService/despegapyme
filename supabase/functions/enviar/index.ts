@@ -59,7 +59,7 @@ async function anotarPushFallido(s: Rpc, errores: unknown[]) {
   for (const [c, n] of Object.entries(cuenta)) await anotarFalla(s, 'push', { message: 'El servicio de push no aceptó el aviso' }, { st: +c, n, r: +c === 429 || +c >= 500 ? n : 0 });
 }
 
-const VERSION = '3.9';
+const VERSION = '3.10';
 const EMAIL_DAILY_LIMIT = 450; // Gmail permite ~500 al día; dejamos margen
 const EMAILS_PER_NOTIFICATION = 300;
 const BRAND = 'Despega Pyme · CodeFix';

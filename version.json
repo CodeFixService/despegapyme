@@ -1,6 +1,6 @@
 {
-  "version": "7.81",
-  "bd": "6.27",
-  "funcion": "3.9",
-  "notas": "🛠️ Arreglos: el aviso \"Falta actualizar la base\" ya no sale de más, la guía de tallas parte en la de tu rubro y la IA avanzada descarga mejor."
+  "version": "7.82",
+  "bd": "6.28",
+  "funcion": "3.10",
+  "notas": "🛠️ Mejoras internas de estabilidad."
 }
