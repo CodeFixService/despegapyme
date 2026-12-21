@@ -24,7 +24,7 @@ function conAck(payload: string, grupo: string) {
 }
 async function anotarPush(s: Rpc, lista: (SubPush & { grupo: string; payload: string })[]) {
   if (!lista.length) return;
-  try { await s.rpc('cfx_push_anotar', { p_lista: lista.map((x) => ({ grupo: x.grupo, endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth, payload: x.payload })) }); } catch { /* sin push.sql todavía */ }
+  try { const r = await s.rpc('cfx_push_anotar', { p_lista: lista.map((x) => ({ grupo: x.grupo, endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth, payload: x.payload })) }); if (r.error && r.error.code !== 'PGRST202') await anotarFalla(s, 'push (cfx_push_anotar)', r.error); } catch { /* sin push.sql todavía */ }
 }
 async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
   let data: (SubPush & { payload: string })[] | null = null;
@@ -36,6 +36,27 @@ async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
     catch (err) { const c = (err as { statusCode?: number })?.statusCode; if (c === 404 || c === 410) await s.rpc('cfx_push_muerto', { p_endpoint: e.endpoint }); }
   }));
   return n;
+}
+
+// G214 parte 4 · 🛟 Fallas del servidor → cfx_errores (CM → 🩺 Salud). La base decide: con el capturador apagado no guarda nada. Nunca frena ni rompe la función (tope 3 s).
+//   o.n = cuántas veces · o.r = cuántas se arreglan solas (el push se reenvía). Lo que se anota no lleva a quién ni qué se envió.
+type Falla = { message?: string; code?: string; statusCode?: number; stack?: string };
+async function anotarFalla(s: Rpc, donde: string, e: unknown, o: { st?: number; n?: number; r?: number } = {}) {
+  try {
+    const x = (e || {}) as Falla, m = [o.st || 500, x.code, x.message || String(e)].filter(Boolean).join(' · '), pila = String(x.stack || '').split('\n').slice(1, 4).join('\n');
+    let t: number | undefined;
+    await Promise.race([
+      s.rpc('cfx_error_lote', { p_lote: [{ t: 'funcion', b: 'servidor', m, d: 'función enviar · ' + donde + (pila ? '\n' + pila : ''), n: String(o.n || 1), r: String(o.r || 0) }] }),
+      new Promise((ok) => { t = setTimeout(ok, 3000); }),
+    ]);
+    clearTimeout(t);
+  } catch { /* anotar nunca rompe la función */ }
+}
+// Push que el servicio (Google, Apple…) no aceptó: 1 anotación por código. 404/410 = celular dado de baja, no es falla. Ocupado o sin red: se reenvía solo (cfx_push_tomar).
+async function anotarPushFallido(s: Rpc, errores: unknown[]) {
+  const cuenta: Record<number, number> = {};
+  for (const e of errores) { const c = (e as Falla)?.statusCode || 503; if (c !== 404 && c !== 410) cuenta[c] = (cuenta[c] || 0) + 1; }
+  for (const [c, n] of Object.entries(cuenta)) await anotarFalla(s, 'push', { message: 'El servicio de push no aceptó el aviso' }, { st: +c, n, r: +c === 429 || +c >= 500 ? n : 0 });
 }
 
 const VERSION = '3.9';
@@ -91,6 +112,7 @@ export async function deliver(
   removeEndpoint: (e: string) => Promise<unknown>,
   transportOverride?: unknown,
   anotar?: (l: (SubPush & { grupo: string; payload: string })[]) => Promise<unknown>,
+  malos: unknown[] = [],
 ) {
   let pushSent = 0, pushFailed = 0, emailSent = 0;
   const errors: string[] = [];
@@ -112,7 +134,7 @@ export async function deliver(
         for (let j = 0; j < res.length; j++) {
           const r = res[j];
           if (r.status === 'fulfilled') { pushSent++; continue; }
-          pushFailed++;
+          pushFailed++; malos.push(r.reason);
           const code = (r.reason as { statusCode?: number })?.statusCode;
           if (code === 404 || code === 410) await removeEndpoint(chunk[j].endpoint!); // dispositivo dado de baja
         }
@@ -164,6 +186,7 @@ export async function qrEntrar(b: { token?: string; secreto?: string }) {
   if (error) return { ok: false, error: 'Actualiza la base de datos (falta Entrar con QR)' };
   if (!email) return { ok: false, error: 'El código venció o ya se usó' };
   const { data, error: e2 } = await db.auth.admin.generateLink({ type: 'magiclink', email: String(email) });
+  if (e2) await anotarFalla(db, 'qr_entrar', e2);
   if (e2 || !data?.properties?.hashed_token) return { ok: false, error: 'No se pudo abrir la sesión' };
   return { ok: true, token_hash: data.properties.hashed_token };
 }
@@ -227,7 +250,9 @@ async function run() {
   if (error) throw error;
   if (!due?.length) return { processed: 0, reenviados };
 
-  const { data: secrets } = await db.rpc('get_secrets');
+  const { data: secrets, error: es } = await db.rpc('get_secrets');
+  if (es) await anotarFalla(db, 'notificaciones (get_secrets)', es);
+  const malos: unknown[] = [];
   const { data: sentToday } = await db.rpc('emails_sent_today');
   let emailsLeft = EMAIL_DAILY_LIMIT - (sentToday || 0);
   const removeEndpoint = async (e: string) => { await db.rpc('remove_endpoint', { p_endpoint: e }); };
@@ -241,23 +266,27 @@ async function run() {
       let sec: Secrets = secrets || {}, propio = false;
       if (n.channels.includes('email')) {
         const { data: sm, error: smErr } = await db.rpc('notif_correo', { p_id: n.id });
+        if (smErr) await anotarFalla(db, 'notificaciones (notif_correo)', smErr);
         if (!smErr) {
           if (sm && sm.usuario && sm.clave) { sec = { ...sec, gmail_user: sm.usuario, gmail_app_password: sm.clave, mail_from_name: sm.nombre || '' }; propio = !!sm.propio; }
           else sec = { ...sec, gmail_user: '', gmail_app_password: '', correo_falta: 'La tienda no puso su correo (Mi tienda → ✉️ Correo)' };
         }
       }
-      const r = await deliver(n, targets || [], sec, propio ? EMAIL_DAILY_LIMIT : emailsLeft, removeEndpoint, undefined, (l) => anotarPush(db, l));
+      const r = await deliver(n, targets || [], sec, propio ? EMAIL_DAILY_LIMIT : emailsLeft, removeEndpoint, undefined, (l) => anotarPush(db, l), malos);
+      if (r.error && !/límite diario|no puso su correo/.test(r.error)) await anotarFalla(db, 'notificaciones', { message: r.error.replace(/Correo a \S+: /g, 'Correo: ') });
       if (!propio) emailsLeft -= r.emailSent;
       await db.rpc('finish_notification', {
         p_id: n.id, p_push_sent: r.pushSent, p_push_failed: r.pushFailed, p_email_sent: r.emailSent, p_error: r.error,
       });
       results.push({ id: n.id, ...r });
     } catch (e) {
+      await anotarFalla(db, 'notificaciones', e);
       await db.rpc('finish_notification', {
         p_id: n.id, p_push_sent: 0, p_push_failed: 0, p_email_sent: 0, p_error: String((e as Error).message || e),
       });
     }
   }
+  await anotarPushFallido(db, malos);
   return { processed: due.length, results, reenviados };
 }
 
@@ -265,7 +294,7 @@ if (Deno.env.get('SUPABASE_URL')) {
   Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
     // G99 a ⚡ Aviso de Mercado Pago (webhook): no se confía en lo que llega; la base vuelve a preguntarle a MP por esa referencia.
-    { const ref = new URL(req.url).searchParams.get('cfx_mp'); if (ref) { try { await adminDb().rpc('cfx_mp_aviso', { p_ref: ref.slice(0, 80) }); } catch { /* el cron revisa igual */ } if (new URL(req.url).searchParams.get('cfx_volver')) { try { const { data: v } = await adminDb().rpc('cfx_pago_volver', { p_ref: ref.slice(0, 80) }); if (typeof v === 'string' && /^https:\/\/[^\s"<>]+$/.test(v)) return new Response(null, { status: 303, headers: { ...CORS, Location: v } }); } catch { /* sin regreso */ } } return new Response('ok', { headers: CORS }); } }
+    { const ref = new URL(req.url).searchParams.get('cfx_mp'); if (ref) { try { const r = await adminDb().rpc('cfx_mp_aviso', { p_ref: ref.slice(0, 80) }); if (r.error) throw r.error; } catch (e) { await anotarFalla(adminDb(), 'aviso de pago (cfx_mp_aviso)', e); /* el cron revisa igual */ } if (new URL(req.url).searchParams.get('cfx_volver')) { try { const { data: v, error: ev } = await adminDb().rpc('cfx_pago_volver', { p_ref: ref.slice(0, 80) }); if (ev) await anotarFalla(adminDb(), 'volver del pago (cfx_pago_volver)', ev); if (typeof v === 'string' && /^https:\/\/[^\s"<>]+$/.test(v)) return new Response(null, { status: 303, headers: { ...CORS, Location: v } }); } catch { /* sin regreso */ } } return new Response('ok', { headers: CORS }); } }
     try {
       const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
       const json = (o: unknown) => new Response(JSON.stringify(o), { headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -276,7 +305,7 @@ if (Deno.env.get('SUPABASE_URL')) {
       if (body && body.accion === 'crear_usuario') {
         const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
         try { return json(await crearUsuario(jwt, body)); }
-        catch (e) { return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
+        catch (e) { await anotarFalla(adminDb(), 'crear_usuario', e); return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
       }
       if (body && body.accion === 'dominio') {
         // G145 a 🌐 La tienda conecta SU dominio sola: sesión del dueño → datos de la base → Cloudflare (token de CodeFix).
@@ -288,19 +317,20 @@ if (Deno.env.get('SUPABASE_URL')) {
           if (e1 || !d?.ok) return json({ ok: false, error: e1 ? 'Actualiza la base de Despega' : d?.error });
           const { data: k } = await db.rpc('get_secrets');
           return json(await dominioTienda({ token: (k && k.cf_token) || '', cname: d.cname, dominio: d.dominio, modulo: !!d.modulo, antes: d.antes, antesLibre: !!d.antes_libre }));
-        } catch (e) { return json({ ok: false, estado: 'error', error: 'Error del servidor: ' + String((e as Error).message || e) }); }
+        } catch (e) { await anotarFalla(adminDb(), 'dominio', e); return json({ ok: false, estado: 'error', error: 'Error del servidor: ' + String((e as Error).message || e) }); }
       }
       if (body && body.accion === 'qr_entrar') {
         try { return json(await qrEntrar(body)); }
-        catch (e) { return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
+        catch (e) { await anotarFalla(adminDb(), 'qr_entrar', e); return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
       }
       if (body && body.accion === 'registro_cliente') {
         try { return json(await registroCliente(body)); }
-        catch (e) { return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
+        catch (e) { await anotarFalla(adminDb(), 'registro_cliente', e); return json({ ok: false, error: 'Error del servidor: ' + String((e as Error).message || e) }); }
       }
       const out = await run();
       return new Response(JSON.stringify(out), { headers: { ...CORS, 'Content-Type': 'application/json' } });
     } catch (e) {
+      await anotarFalla(adminDb(), 'notificaciones', e);
       return new Response(JSON.stringify({ error: String((e as Error).message || e) }), {
         status: 500, headers: { ...CORS, 'Content-Type': 'application/json' },
       });
