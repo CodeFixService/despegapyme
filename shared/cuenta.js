@@ -131,6 +131,11 @@
         }
       } });
     if (window.CFX_AYUDA) window.CFX_AYUDA.iniciar(window.CFX_AYUDA_PEND);
+    // G218 🧠 Vender o anotar un gasto por el asistente desde cualquier página: se confirma en la Caja (la Caja pone después su propio ejecutor).
+    if (a.role !== 'client' && window.CFX_IA && window.CFX_IA.ejecutor) {
+      const aCaja = (t) => { try { sessionStorage.setItem('cfx-ia-frase', t); } catch (e) { /* sin almacenamiento */ } location.href = rootPath + 'apps/caja/'; };
+      window.CFX_IA.ejecutor({ ir: { venta: aCaja, gasto: aCaja }, no: { fiado: 'Esta app no lleva fiados.', abono: 'Esta app no lleva fiados ni abonos.' } });
+    }
   }
   // Perfil común del núcleo (ayuda.js → CFX_PERFIL), en todas las páginas: aquí solo cómo guarda Órbita.
   // Personalizar la app (color e ícono): para clientes es un beneficio Premium. Empresas: el color también queda en el servidor (sus clientes ven la tienda con su marca).

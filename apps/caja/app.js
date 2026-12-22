@@ -1207,6 +1207,55 @@
     db.set('regDesde', l[l.length - 1].actualizado);
     if (cambio) { ventas.sort((a, b) => a.t - b.t); db.set('ventas', ventas); db.set('gastos', gastos); renderReporte(); renderFinanzas(); }
   }
+  // G218 🧠 El asistente vende y anota gastos con lo MISMO de la Caja (caja_registros + caja_descontar). Cada talla/color se elige por separado: nunca adivina.
+  if (window.CFX_IA && window.CFX_IA.ejecutor) {
+    const cat = () => productos.flatMap((p) => { const ops = opsDe(p), st = (o) => stockDe(p, o);
+      return ops.length ? ops.map((o) => ({ id: p.id + '|' + o, pid: p.id, op: o, nombre: p.nombre + ' (' + o + ')', precio: precioVoz(p, o), stock: st(o) })) : [{ id: p.id, pid: p.id, op: '', nombre: p.nombre, precio: +p.precio || 0, stock: st('') }]; });
+    const cuando = (o) => (o.fecha === hoy() ? Date.now() : new Date(o.fecha + 'T' + new Date().toTimeString().slice(0, 8)).getTime());
+    const G = {};
+    if (vende) G.venta = async (o) => {
+      if (ventas.some((v) => v.id === o.id)) return {};
+      const devolver = [], items = o.lineas.map((l) => { const p = l.prod && productos.find((x) => x.id === l.prod.pid);
+        if (l.prod && !p) throw new Error(l.nombre + ' ya no está en tus productos');
+        return Object.assign({ cant: l.cant, id: p ? p.id : 'otro-' + Core.uid(), nombre: l.nombre, precio: l.precio, costo: p ? +p.costo || 0 : 0 }, p && l.prod.op ? { opcion: l.prod.op } : {}); });
+      const venta = { id: o.id, t: cuando(o), medio: o.medio, items };
+      ventas.push(venta); ventas.sort((a, b) => a.t - b.t); ultimaVenta = venta.id;
+      items.forEach((l) => {
+        const p = productos.find((x) => x.id === l.id); if (!p) return;
+        const v = l.opcion && varDe(p, l.opcion), d = { p, op: l.opcion || '', n: 0, v: 0 };
+        if (p.stock !== '' && p.stock != null) { d.n = Math.min(+p.stock, l.cant); p.stock = Math.max(0, p.stock - l.cant); }
+        if (v && v.stock != null) { d.v = Math.min(+v.stock, l.cant); v.stock = Math.max(0, v.stock - l.cant); }
+        devolver.push(d);
+        if (p.publicado) for (let q = l.cant; q > 0; q -= 999) pendStock.push(Object.assign({ clave: p.id, cant: Math.min(q, 999) }, l.opcion ? { opcion: l.opcion } : {}, sucursal ? { bodega: sucursal } : {}));  // el servidor descuenta hasta 999 por línea
+      });
+      db.set('ventas', ventas); guardarProductos(); db.set('stockPend', pendStock);
+      const sinRed = !navigator.onLine; await subirReg('venta', venta); await enviarStock();
+      $('bComp').hidden = false; $('bBol').hidden = esCliente; renderInv(); renderProds(); renderReporte(); renderFinanzas();
+      return { devolver, cola: sinRed, fijo: !sinRed && ((equipo && !invEquipo) || sucursal) && devolver.some((d) => d.n || d.v) ? 'Si te equivocaste, anúlala en Reporte y avisa para corregir el stock.' : '' };
+    };
+    if (pro && !equipo) G.gasto = async (o) => {
+      if (gastos.some((g) => g.id === o.id)) return {};
+      const g = { id: o.id, concepto: o.detalle || 'Gasto', monto: o.monto, fecha: o.fecha };
+      const sinRed = !navigator.onLine; gastos.push(g); db.set('gastos', gastos); await subirReg('gasto', g); renderFinanzas(); return { cola: sinRed };
+    };
+    window.CFX_IA.ejecutor({ productos: cat, medios: { venta: [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta'], ['transferencia', 'Transferencia']] }, guardar: G,
+      no: Object.assign({ fiado: 'La Caja de esta app no lleva fiados. Si te pagaron, anótalo como venta.', abono: 'La Caja de esta app no lleva fiados ni abonos.' },
+        G.gasto ? {} : { gasto: equipo ? 'Los gastos los anota el dueño de la tienda.' : 'Los gastos son de la versión Pro.' }, G.venta ? {} : { venta: 'Tu rol es bodega: las ventas las hace un vendedor.' }),
+      deshacer: async (o, r) => {
+        if (o.tipo === 'gasto') { gastos = gastos.filter((g) => g.id !== o.id); db.set('gastos', gastos); renderFinanzas(); await subirReg('gasto', { id: o.id }, true); return; }
+        // Primero vuelve el stock que de verdad bajó; recién después se borra la venta (si algo falla, se puede reintentar sin devolver dos veces).
+        for (const d of r.devolver || []) {
+          const p = productos.find((x) => x.id === d.p.id), v = p && d.op && varDe(p, d.op); if (!p) continue;
+          if (d.v) { if (p.publicado && !esCliente) await escribir('stock_sumar', { p_clave: p.id, p_opcion: d.op, p_cant: d.v }, '📦 Devolver stock'); if (v) v.stock = +v.stock + d.v; d.v = 0; }
+          if (d.n) { if (p.publicado && !esCliente) await escribir('stock_sumar', { p_clave: p.id, p_opcion: null, p_cant: d.n }, '📦 Devolver stock'); p.stock = +p.stock + d.n; d.n = 0; }
+        }
+        guardarProductos(); ventas = ventas.filter((v) => v.id !== o.id); db.set('ventas', ventas); await subirReg('venta', { id: o.id }, true);
+        renderInv(); renderProds(); renderReporte(); renderFinanzas();
+      } });
+    // Viene de otra página con la frase dicha: se abre aquí, lista para confirmar.
+    let fr = ''; try { fr = sessionStorage.getItem('cfx-ia-frase') || ''; sessionStorage.removeItem('cfx-ia-frase'); } catch (e) { /* sin almacenamiento */ }
+    if (fr) setTimeout(() => { Promise.resolve(window.CFX_IA.abrir({ texto: fr })).catch((e) => Core.toast('⚠️ ' + (e.message || e))); }, 600);
+  }
   renderProds(); renderTicket();
   traerRegistros();
   if (!equipo) { respaldoAuto(); publicarPendientes(); }

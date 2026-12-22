@@ -1,6 +1,6 @@
 {
-  "version": "7.87",
-  "bd": "6.29",
+  "version": "7.88",
+  "bd": "6.30",
   "funcion": "3.10",
-  "notas": "⚙️ Funcionamiento: la app avisa mejor cuando algo falla."
+  "notas": "🧠 Asistente: ahora vende y anota gastos en tu Caja (siempre te pregunta antes de guardar), te recuerda cosas con aviso al celular y responde con números del momento."
 }

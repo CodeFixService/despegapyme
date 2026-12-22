@@ -5452,7 +5452,7 @@ end $$;
 --  VERSIÓN 5.26 · 🛡️ Seguridad (núcleo 2.44): anon sin funciones de admin, buckets con límite y Turnstile en compras sin cuenta.
 -- =====================================================================
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '6.29'::text $$;
+language sql immutable as $$ select '6.30'::text $$;
 
 -- =====================================================================
 --  VERSIÓN 5.28 · ✅ Qué hacer hoy: el inicio del negocio arma su lista de tareas del día.
@@ -8482,7 +8482,7 @@ grant execute on function public.cfx_es_socio(), public.cfx_socios_lista(), publ
 --   Nada se borra solo: las vacías se borran con un toque; las que tienen datos piden descargar el respaldo y escribir "sí".
 --   cfx_tablas() = las tablas que crea este archivo (la revisa pruebas/inventario.py --verificar).
 -- ---------------------------------------------------------------------
-create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['public.actividad_dia', 'public.app_secrets', 'public.app_settings', 'public.avisos_stock', 'public.bodegas', 'public.boleta_cuentas', 'public.boletas_caja', 'public.caja_registros', 'public.calificaciones', 'public.catalog_items', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.chx_comunas', 'public.chx_tarifas', 'public.conexiones', 'public.courier_cuentas', 'public.courier_envios', 'public.cupones', 'public.giftcard_usos', 'public.giftcards', 'public.links_pago', 'public.ml_cuentas', 'public.ml_estados', 'public.ml_ventas', 'public.ml_vinculos', 'public.mp_cuentas', 'public.negocio_correo', 'public.notification_reads', 'public.notifications', 'public.pedidos', 'public.planes', 'public.profiles', 'public.proveedores', 'public.publicacion_vistas', 'public.publicaciones', 'public.push_subscriptions', 'public.requests', 'public.sellos', 'public.stock_bodega', 'public.subscribers', 'public.suscripciones', 'public.textos', 'public.user_invites', 'public.variantes', 'public.webhook_envios', 'public.webhooks'] $$;
+create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['public.actividad_dia', 'public.app_secrets', 'public.app_settings', 'public.avisos_stock', 'public.bodegas', 'public.boleta_cuentas', 'public.boletas_caja', 'public.caja_registros', 'public.calificaciones', 'public.catalog_items', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_notas', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.chx_comunas', 'public.chx_tarifas', 'public.conexiones', 'public.courier_cuentas', 'public.courier_envios', 'public.cupones', 'public.giftcard_usos', 'public.giftcards', 'public.links_pago', 'public.ml_cuentas', 'public.ml_estados', 'public.ml_ventas', 'public.ml_vinculos', 'public.mp_cuentas', 'public.negocio_correo', 'public.notification_reads', 'public.notifications', 'public.pedidos', 'public.planes', 'public.profiles', 'public.proveedores', 'public.publicacion_vistas', 'public.publicaciones', 'public.push_subscriptions', 'public.requests', 'public.sellos', 'public.stock_bodega', 'public.subscribers', 'public.suscripciones', 'public.textos', 'public.user_invites', 'public.variantes', 'public.webhook_envios', 'public.webhooks'] $$;
 create or replace function public.cfx_inventario() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r record; n bigint; out jsonb := '[]'::jsonb;
@@ -15670,6 +15670,134 @@ begin
 end $$;
 revoke all on function public.cfx_ia_coach() from public, anon;
 grant execute on function public.cfx_ia_coach() to authenticated;
+
+-- =====================================================================
+-- G218 🧠 Asistente que HACE: 📝 notas y ⏰ recordatorios con aviso al celular, y 📊 números EN VIVO (sin esperar al Análisis nocturno).
+--   Todo es de la CUENTA que lo escribe (auth.uid()); el módulo 'ia' se exige para crear, nunca para ver o borrar lo ya anotado.
+--   Ganchos opcionales de cada app:
+--     cfx_ia_datos_app(n uuid, u uuid) → jsonb   ventas por día y clientes del negocio n; null si la cuenta u no puede ver la plata
+--     cfx_nota_aviso_app(u uuid, texto text) → void   avisar con el link propio de la app (sin gancho: cfx_avisar)
+-- =====================================================================
+create table if not exists public.cfx_notas (
+  id        uuid primary key,
+  cuenta    uuid not null,
+  texto     text not null check (char_length(texto) between 1 and 300),
+  cuando    timestamptz,
+  repite    text check (repite in ('dia', 'semana', 'mes')),
+  dia       smallint,  -- día del mes pedido (el 31 sigue siendo 31 después de febrero)
+  avisada   timestamptz,
+  hecha     timestamptz,
+  creada    timestamptz not null default now()
+);
+create index if not exists cfx_notas_cuenta on public.cfx_notas (cuenta, creada desc);
+create index if not exists cfx_notas_tocan on public.cfx_notas (cuando) where hecha is null and avisada is null and cuando is not null;
+alter table public.cfx_notas enable row level security;
+revoke all on public.cfx_notas from anon, authenticated;
+
+-- ¿Puede usar el asistente? (módulo prendido para su negocio)
+create or replace function public._cfx_ia_puede(u uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare n uuid;
+begin
+  if u is null then return false; end if;
+  n := public.cfx_negocio_cuenta(u);
+  return n is not null and coalesce(public.cfx_modulo_de('ia', n), false);
+end $$;
+
+-- Guardar: el id lo pone el teléfono → repetir el mismo envío (se cortó la red) no anota dos veces.
+create or replace function public.cfx_nota_guardar(p_id uuid, p_texto text, p_cuando timestamptz default null, p_repite text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid(); t text := left(trim(regexp_replace(coalesce(p_texto, ''), '[<>]', '', 'g')), 300);
+begin
+  if u is null then return jsonb_build_object('error', 'Inicia sesión de nuevo'); end if;
+  if p_id is null or t = '' then return jsonb_build_object('error', 'Escribe la nota'); end if;
+  if exists (select 1 from public.cfx_notas where id = p_id) then
+    if not exists (select 1 from public.cfx_notas where id = p_id and cuenta = u) then return jsonb_build_object('error', 'Nota no válida'); end if;
+    return jsonb_build_object('ok', true, 'repetido', true);
+  end if;
+  if not public._cfx_ia_puede(u) then return jsonb_build_object('error', 'El asistente no está activo en tu cuenta'); end if;
+  if p_repite is not null and (p_repite not in ('dia', 'semana', 'mes') or p_cuando is null) then return jsonb_build_object('error', 'Repetición no válida'); end if;
+  if p_cuando is not null and p_cuando < now() - interval '2 minutes' then return jsonb_build_object('error', 'Esa hora ya pasó'); end if;
+  if p_cuando > now() + interval '2 years' then return jsonb_build_object('error', 'La fecha puede ser hasta 2 años más'); end if;
+  if (select count(*) from public.cfx_notas where cuenta = u and hecha is null) >= 500 then return jsonb_build_object('error', 'Tienes 500 notas pendientes: marca algunas como listas'); end if;
+  insert into public.cfx_notas (id, cuenta, texto, cuando, repite, dia)
+    values (p_id, u, t, p_cuando, p_repite, extract(day from p_cuando at time zone 'America/Santiago')) on conflict (id) do nothing;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.cfx_notas_lista(p_hechas boolean default false) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'texto', x.texto, 'cuando', x.cuando, 'repite', x.repite, 'avisada', x.avisada, 'hecha', x.hecha, 'creada', x.creada)
+    order by x.cuando nulls last, x.creada desc), '[]')
+  from (select * from public.cfx_notas where cuenta = auth.uid() and (hecha is not null) = coalesce(p_hechas, false) order by creada desc limit 500) x
+$$;
+
+-- Marcar lista (true) o volver a pendiente (false). Una que se repite deja de repetirse al marcarla lista.
+create or replace function public.cfx_nota_hecha(p_id uuid, p_hecha boolean default true) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.cfx_notas set hecha = case when coalesce(p_hecha, true) then now() end where id = p_id and cuenta = auth.uid();
+  return jsonb_build_object('ok', found);
+end $$;
+create or replace function public.cfx_nota_borrar(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.cfx_notas where id = p_id and cuenta = auth.uid();
+  return jsonb_build_object('ok', found);
+end $$;
+
+-- ⏰ Cada minuto: avisa lo que ya tocó. skip locked = nunca dos veces; un aviso que falla no frena a los demás y se reintenta al minuto.
+create or replace function public.cfx_notas_avisar() returns int
+language plpgsql security definer set search_path = '' as $$
+declare r record; n int := 0; sig timestamp; mes timestamp;
+begin
+  for r in select * from public.cfx_notas where hecha is null and avisada is null and cuando <= now() order by cuando limit 300 for update skip locked loop
+    begin
+      if to_regprocedure('public.cfx_nota_aviso_app(uuid,text)') is not null then execute 'select public.cfx_nota_aviso_app($1, $2)' using r.cuenta, r.texto;
+      else perform public.cfx_avisar(r.cuenta, '⏰ Recordatorio', left(r.texto, 240)); end if;
+      if r.repite is null then update public.cfx_notas set avisada = now() where id = r.id;
+      else
+        -- Misma hora de Chile aunque cambie el horario de verano; si estuvo detenido, salta a la próxima que viene (sin ráfaga de avisos viejos).
+        sig := r.cuando at time zone 'America/Santiago';
+        loop
+          if r.repite = 'mes' then
+            mes := date_trunc('month', sig) + interval '1 month';
+            sig := mes + make_interval(days => least(coalesce(r.dia, 1), extract(day from mes + interval '1 month' - interval '1 day')::int) - 1) + (sig - date_trunc('day', sig));
+          else sig := sig + case r.repite when 'dia' then interval '1 day' else interval '7 days' end; end if;
+          exit when (sig at time zone 'America/Santiago') > now();
+        end loop;
+        update public.cfx_notas set cuando = sig at time zone 'America/Santiago' where id = r.id;
+      end if;
+      n := n + 1;
+    exception when others then raise warning 'cfx_notas_avisar %: %', r.id, sqlerrm;
+    end;
+  end loop;
+  return n;
+end $$;
+
+-- 📊 Números en vivo del negocio (gancho de la app). null = módulo apagado, sin gancho o la cuenta no puede ver la plata.
+create or replace function public.cfx_ia_datos() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := auth.uid(); r jsonb;
+begin
+  if not public._cfx_ia_puede(u) or to_regprocedure('public.cfx_ia_datos_app(uuid,uuid)') is null then return null; end if;
+  execute 'select public.cfx_ia_datos_app($1, $2)' into r using public.cfx_negocio_cuenta(u), u;
+  if r is null then return null; end if;
+  return r || jsonb_build_object('hoy', (now() at time zone 'America/Santiago')::date);
+end $$;
+
+revoke all on function public._cfx_ia_puede(uuid), public.cfx_notas_avisar() from public, anon, authenticated;
+revoke all on function public.cfx_nota_guardar(uuid, text, timestamptz, text), public.cfx_notas_lista(boolean), public.cfx_nota_hecha(uuid, boolean), public.cfx_nota_borrar(uuid), public.cfx_ia_datos() from public, anon;
+grant execute on function public.cfx_nota_guardar(uuid, text, timestamptz, text), public.cfx_notas_lista(boolean), public.cfx_nota_hecha(uuid, boolean), public.cfx_nota_borrar(uuid), public.cfx_ia_datos() to authenticated;
+do $$ begin
+  if to_regprocedure('public.cfx_ia_datos_app(uuid,uuid)') is not null then revoke all on function public.cfx_ia_datos_app(uuid, uuid) from public, anon, authenticated; end if;
+  if to_regprocedure('public.cfx_nota_aviso_app(uuid,text)') is not null then revoke all on function public.cfx_nota_aviso_app(uuid, text) from public, anon, authenticated; end if;
+end $$;
+do $$ begin
+  perform cron.unschedule(jobid) from cron.job where jobname = 'cfx-notas';
+  perform cron.schedule('cfx-notas', '* * * * *', 'select public.cfx_notas_avisar()');
+exception when others then raise notice 'Sin pg_cron: los recordatorios se ven al abrir la app';
+end $$;
 -- ---------------------------------------------------------------------
 -- G209 c 📦 ENCARGOS CON ABONO (módulo 'encargos', categoría ventas · UI: nucleo/encargos.js = CFX_ENCARGOS).
 --   El cliente pide algo que no hay (producto, repuesto, bici…) desde la página pública, o el negocio lo anota.
@@ -20794,3 +20922,38 @@ end $$;
 revoke all on function public.cfx_dominio_app_aplicar(text, text) from public, anon, authenticated;
 -- El token de Cloudflare ya no vive en Despega (lo usaba la conexión automática G145 a): queda solo en el CM.
 update public.app_secrets set value = '' where name = 'cf_token' and value <> '';
+
+-- ---------- G218 🧠 Asistente (núcleo sql/ia.sql): números en vivo para responder y predecir ----------
+-- Caja (caja_registros del dueño y su equipo) + pedidos online ya pagados o entregados. Solo dueño o equipo administrador.
+create or replace function public.cfx_ia_datos_app(n uuid, u uuid)  returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with quien as (select p.id from public.profiles p where p.id = $1 or (p.role = 'equipo' and p.negocio_id = $1)),
+  cj as (select r.id vid, r.tipo, r.datos d,
+           case when r.tipo = 'venta' and r.datos ->> 't' ~ '^[0-9]{12,14}$' then (to_timestamp((r.datos ->> 't')::numeric / 1000) at time zone 'America/Santiago')::date
+                when r.tipo = 'gasto' and r.datos ->> 'fecha' ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' then to_date(r.datos ->> 'fecha', 'YYYY-MM-DD') end f
+    from public.caja_registros r where r.uid in (select id from quien) and not r.borrado),
+  lin as (select c.vid, c.f, l ->> 'id' k, l ->> 'nombre' nombre,
+            case when l ->> 'cant' ~ '^[0-9]{1,6}([.][0-9]{1,4})?$' then (l ->> 'cant')::numeric else 1 end cant,
+            case when l ->> 'precio' ~ '^[0-9]{1,9}([.][0-9]+)?$' then (l ->> 'precio')::numeric else 0 end precio
+    from cj c, lateral jsonb_array_elements(case when jsonb_typeof(c.d -> 'items') = 'array' then c.d -> 'items' else '[]'::jsonb end) l
+    where c.tipo = 'venta' and c.f > current_date - 121),
+  ped as (select x.id, coalesce(x.cliente_id::text, 'tel:' || nullif(x.invitado_tel, '')) c, (x.created_at at time zone 'America/Santiago')::date f, x.total, x.lineas, x.cliente_id, x.invitado_nombre, x.invitado_tel
+    from public.pedidos x where x.negocio_id = $1 and x.created_at > now() - interval '365 days'
+      and (x.estado = 'entregado' or (x.pagado_at is not null and x.estado not in ('cancelado', 'rechazado', 'expirado')))),
+  ven as (select 'c' || vid v, f, sum(cant * precio) m from lin group by 1, 2 union all select 'p' || id::text, f, total from ped where f > current_date - 121),
+  uds as (select k, f, cant from lin where k is not null union all select l ->> 'clave', p.f, (l ->> 'cant')::numeric from ped p, lateral jsonb_array_elements(p.lineas) l where p.f > current_date - 121),
+  por as (select k, sum(cant) filter (where f > current_date - 28) u, min(f) desde from uds group by 1)
+  select jsonb_build_object('palabra', 'ventas',
+    'dias', coalesce((select jsonb_agg(jsonb_build_object('f', d.f, 'm', round(d.m), 'n', d.n, 'gasto', d.g) order by d.f) from (
+        select x.f, sum(x.m) m, sum(x.n) n, sum(x.g) g from (
+          select f, m, 1 n, 0::numeric g from ven
+          union all select f, 0, 0, case when d ->> 'monto' ~ '^[0-9]{1,9}([.][0-9]+)?$' then (d ->> 'monto')::numeric else 0 end from cj where tipo = 'gasto' and f > current_date - 121) x
+        where x.f is not null group by 1) d), '[]'),
+    'productos', coalesce((select jsonb_agg(jsonb_build_object('k', i.client_key, 'nombre', i.nombre, 'stock', i.stock, 'u28', coalesce(q.u, 0), 'desde', q.desde))
+        from public.catalog_items i left join por q on q.k = i.client_key where i.owner_id = $1), '[]'),
+    'clientes', coalesce((select jsonb_agg(jsonb_build_object('nombre', z.nombre, 'tel', z.tel, 'fechas', z.fs, 'total', z.t)) from (
+        select max(coalesce(nullif(p.empresa, ''), v.invitado_nombre, 'Cliente')) nombre, max(coalesce(p.telefono, v.invitado_tel, '')) tel, jsonb_agg(distinct v.f) fs, sum(v.total) t
+        from ped v left join public.profiles p on p.id = v.cliente_id where v.c is not null group by v.c having count(distinct v.f) >= 3 order by sum(v.total) desc limit 200) z), '[]'))
+  where public.cfx_analisis_negocio($2) = $1
+$$;
+revoke all on function public.cfx_ia_datos_app(uuid, uuid) from public, anon, authenticated;
