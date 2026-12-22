@@ -20673,6 +20673,8 @@ begin
 end $$;
 revoke all on function public.cfx_contador_app(uuid, date) from public, anon, authenticated;
 do $$ begin perform public.cfx_modulos_fichas(array['chat', 'calificaciones', 'cupones', 'sellos', 'carrito', 'analisis', 'estadisticas', 'equipo', 'campanas', 'redes', 'webhooks', 'medicion', 'dominio', 'giftcards', 'suscripciones', 'proveedores', 'sucursales', 'promos', 'mercadolibre', 'courier', 'estudio', 'cierre_caja', 'contador', 'resenas', 'ia', 'encargos', 'garantias', 'ficha', 'tallas', 'arriendos', 'ofertas'], array['estadisticas', 'cupones', 'equipo']); end $$;  -- G209 f: + 💬 ofertas (llega APAGADO)  -- G209 e: + 📅 arriendos (llega APAGADO)  -- G198 #20: + 💵 caja (abrir y cerrar; la Caja del teléfono da el efectivo) · G205 b: + 🧮 contador · G205 c: + ⭐ resenas · G208: + 🧠 ia (llegan APAGADOS) · G209 c: + 📦 encargos (llega APAGADO)  -- G209 d: + 🛡️ garantias, 📋 ficha, 📏 tallas (llegan APAGADOS)
+-- G216 🙈 Módulos que no calzan en esta app: ocultos de fábrica (no se borran; quien ya los tiene o usó los sigue viendo). Se revierte en CM → 🧩 Módulos → 👁️ Mostrar.
+do $$ begin perform public.cfx_modulos_ocultos_fabrica(array['ficha', 'arriendos']); end $$;
 -- G210 🚀 Clasificación de fábrica de esta app (solo PROPUESTA: la aplica Josué con 🧹 en CM → 🧩 Módulos → 🚀 Lanzamientos; nada cambia solo).
 -- free = 🎁 gratis para todos · premio = ⭐ incluido en Premium · espera = se lanza uno a uno, en este orden (lo que trae plata y retiene primero).
 create or replace function public.cfx_modulos_plan_app() returns jsonb
