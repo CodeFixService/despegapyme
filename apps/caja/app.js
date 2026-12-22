@@ -74,7 +74,7 @@
       const l = await Cuenta.rpc('catalog_of', { p_negocio: cuenta.negocio_id });
       productos = l.map((x) => ({ id: x.clave, nombre: x.nombre, precio: Number(x.precio), costo: 0, stock: '', categoria: x.categoria || '', publicado: true, ops: x.opciones || '' }));
       db.set('productos', productos);
-    } catch (e) { /* sin red: usa la copia */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); /* sin red: usa la copia */ }
   }
   // G156: celular vacío (app limpiada u otro celular) → vuelve solo el último respaldo en la nube de tu Caja (ventas, gastos, productos).
   if (!equipo && !productos.length && !db.get('ventas', []).length && !db.get('gastos', []).length) {
@@ -87,7 +87,7 @@
         const { data, error } = (hay || []).some((f) => f.name === 'caja.json') ? await st.download(cuenta.id + '/caja.json') : { error: 1 };
         const o = !error && data ? JSON.parse(await data.text()) : null;
         if (o && o.datos && Object.keys(o.datos).length) { db.load(o.datos); Core.toast('♻️ Recuperamos tu Caja de la nube'); location.reload(); return; }
-      } catch (e) { /* sin respaldo o sin red: sigue normal */ }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); /* sin respaldo o sin red: sigue normal */ }
     }
   }
   // G87 E: lo publicado en la vitrina que este teléfono no tiene (caché borrada u otro teléfono) vuelve a aparecer aquí, para editarlo o borrarlo.
@@ -99,7 +99,7 @@
         faltan.forEach((x) => productos.push({ id: x.clave, nombre: x.nombre, precio: Number(x.precio), premium: x.precio_premium == null ? null : Number(x.precio_premium), costo: 0, stock: '', categoria: x.categoria || '', publicado: true, vip: !!x.solo_premium, desc: x.descripcion || '', ops: x.opciones || '' }));
         db.set('productos', productos);
       }
-    } catch (e) { /* sin red: queda la copia del teléfono */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); /* sin red: queda la copia del teléfono */ }
   }
   // Un solo stock: el del servidor (lo descuentan la Caja y los pedidos online aprobados).
   let pendStock = db.get('stockPend', []);
@@ -107,7 +107,7 @@
     if (esCliente || !pendStock.length) return;
     if (COLA) {  // G199: el descuento queda en la bandeja (se sube solo y una sola vez); el teléfono ya no lo guarda aparte
       const items = pendStock; pendStock = []; db.set('stockPend', []);
-      try { await escribir('caja_descontar', { p_items: items }, '📦 Descontar stock (' + items.length + ')'); } catch (e) { Core.toast('⚠️ Stock: ' + e.message); }
+      try { await escribir('caja_descontar', { p_items: items }, '📦 Descontar stock (' + items.length + ')'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); Core.toast('⚠️ Stock: ' + e.message); }
       return;
     }
     try { await Cuenta.rpc('caja_descontar', { p_items: pendStock }); pendStock = []; db.set('stockPend', []); } catch (e) { /* sin red: se envía después */ }
@@ -127,7 +127,7 @@
         if (v) Object.assign(v, d); else p.vars.push(Object.assign({ nombre: x.opcion }, d));
       });
       guardarProductos(); renderProds(); renderInv();
-    } catch (e) { /* sin red */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); /* sin red */ }
   }
   // G196 #14: 🏷️ código (SKU) de cada producto físico: lo pone el servidor (correlativo) y se puede cambiar en Editar.
   async function traerCodigos() {
@@ -136,7 +136,7 @@
       const m = await Cuenta.rpc('catalogo_codigos', { p_negocio: equipo ? cuenta.negocio_id : cuenta.id }) || {};
       productos.forEach((p) => { if (p.publicado && m[p.id]) p.codigo = m[p.id]; else delete p.codigo; });
       guardarProductos(); renderLista(); renderProds();
-    } catch (e) { /* sin red: queda lo del teléfono */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); /* sin red: queda lo del teléfono */ }
   }
   let ventas = db.get('ventas', []);
   let ticket = [];
@@ -290,7 +290,7 @@
     if (vozRec) { vozRec.parar && vozRec.parar(); return; }
     vozRec = { parcial: (t) => { $('vozTxt').value = t; } };
     $('bVoz').classList.add('on'); $('vozEstado').innerHTML = IC('microfono') + 'Escuchando… habla y espera 2 segundos.';
-    CodeFixVoz.escuchar(vozRec).then(vozArmar).catch((e) => { $('vozEstado').textContent = e.message + ' También puedes escribirlo.'; })
+    CodeFixVoz.escuchar(vozRec).then(vozArmar).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); $('vozEstado').textContent = e.message + ' También puedes escribirlo.'; })
       .finally(() => { vozRec = null; $('bVoz').classList.remove('on'); });
   }
   $('bVoz').onclick = () => { $('vozCard').classList.remove('hidden'); $('otroForm').classList.add('hidden'); vozEscuchar(); };
@@ -433,7 +433,7 @@
       if (id === ultimaVenta) $('bBol').hidden = true;
       renderReporte();
       comprobante(id);
-    } catch (err) { Core.toast('⚠️ ' + err.message); } finally { if (btn) btn.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('⚠️ ' + err.message); } finally { if (btn) btn.disabled = false; }
   }
   $('bBol').onclick = (e) => boletaVenta(ultimaVenta, e.currentTarget);
   // G96 🎁 Gift card como medio de pago (módulo): el servidor descuenta el saldo antes de registrar la venta.
@@ -457,7 +457,7 @@
       try {
         const g = await Cuenta.rpc('giftcard_canjear', { p_codigo: cod, p_monto: totalTicket() });
         Core.toast('🎁 Gift card ' + g.codigo + ': le quedan ' + money(g.saldo));
-      } catch (e) { return Core.toast('⚠️ ' + e.message); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); return Core.toast('⚠️ ' + e.message); }
     }
     // G32 e 📲 Tarjeta en el celular (Tap on Phone): se cobra en la app del proveedor; aquí queda como 💳 Tarjeta.
     let tap = null;
@@ -536,7 +536,7 @@
       if (v) v.stock = nuevo; else p.stock = nuevo;
       guardarProductos(); renderInv(); renderLista();
       Core.toast('📦 ' + p.nombre + (o ? ' ' + o : '') + ': stock ' + nuevo);
-    } catch (err) { Core.toast('⚠️ ' + (err.message || err)); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('⚠️ ' + (err.message || err)); }
   });
 
   /* ---------- Productos ---------- */
@@ -608,7 +608,7 @@
       for (const p of l) {
         try {
           await Cuenta.rpc('catalog_upsert', { p_key: p.id, p_nombre: p.nombre, p_precio: p.precio, p_premium: p.premium, p_categoria: p.categoria, p_vip: !!p.vip, p_descripcion: p.desc || '', p_opciones: p.ops || '' });
-        } catch (e) { Core.toast('Se publicaron ' + n + '. ' + e.message); break; }
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); Core.toast('Se publicaron ' + n + '. ' + e.message); break; }
         p.publicado = true; n++;
       }
       guardarProductos();
@@ -687,7 +687,7 @@
   $('impCancelar').onclick = cerrarImp;
   $('impArch').onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { verImp(deFilas(await CFX_RESPALDO.leer(f)), 'el archivo'); } catch (err) { Core.toast('📄 ' + err.message); }
+    try { verImp(deFilas(await CFX_RESPALDO.leer(f)), 'el archivo'); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('📄 ' + err.message); }
   };
   $('impPegar').onclick = () => { $('impTexto').classList.toggle('hidden'); $('impRubroW').classList.add('hidden'); if (!$('impTexto').classList.contains('hidden')) $('impTxt').focus(); };
   $('impLeer').onclick = () => verImp(deTexto($('impTxt').value), 'el texto');
@@ -697,7 +697,7 @@
     const out = [];
     for (const f of l) {
       try { out.push({ nombre: limpiar(f.name.replace(/\.[a-z0-9]+$/i, '').replace(/^(img|dsc|pxl|photo|foto|image|screenshot|captura|wa)[\w -]*\d{4,}[\w -]*$/i, '').replace(/[_-]+/g, ' ')), precio: NaN, foto: await Core.fotoChica(f) }); }
-      catch (err) { Core.toast('📷 ' + f.name + ': ' + err.message); }
+      catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('📷 ' + f.name + ': ' + err.message); }
     }
     verImp(out, 'las fotos');
     if (imp.length) Core.toast('Escribe el nombre y el precio de cada foto');
@@ -758,7 +758,7 @@
                 if (p.venta.tipo !== 'producto') p.stock = '';
               }
               if (p.publicado && f.codigo) p.codigo = await Cuenta.rpc('catalogo_codigo', { p_key: p.id, p_codigo: String(f.codigo) });  // G196 #14
-            } catch (e) { errores.push({ fila: f._fila, msg: e.message }); if (!nuevo) Object.assign(p, JSON.parse(antes)); continue; }
+            } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); errores.push({ fila: f._fila, msg: e.message }); if (!nuevo) Object.assign(p, JSON.parse(antes)); continue; }
           }
           if (nuevo) { productos.push(p); creados++; } else actualizados++;
         }
@@ -783,7 +783,7 @@
         if (!(await sincronizar(p))) { p.publicado = false; break; }
         ok++;
         if (p.stock !== '') Cuenta.rpc('set_stock', { p_key: p.id, p_stock: p.stock }).catch(() => {});
-        if (p._foto) { try { await Cuenta.rpc('set_foto_producto', { p_key: p.id, p_foto: window.CFX_NUBE ? await CFX_NUBE.subir(p._foto) : p._foto }); p.foto = true; fotosOk++; } catch (err) { Core.toast('📷 ' + err.message); } }
+        if (p._foto) { try { await Cuenta.rpc('set_foto_producto', { p_key: p.id, p_foto: window.CFX_NUBE ? await CFX_NUBE.subir(p._foto) : p._foto }); p.foto = true; fotosOk++; } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('📷 ' + err.message); } }
       }
     } finally {
       nuevos.forEach((p) => delete p._foto);
@@ -807,7 +807,7 @@
     const f = e.target.files[0];
     if (!f) return;
     try { fotoNueva = await Core.fotoChica(f); fotoQuitar = false; verFoto(fotoNueva); }
-    catch (err) { Core.toast(err.message); }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast(err.message); }
     e.target.value = '';
   };
   $('bQuitarFoto').onclick = () => { fotoNueva = null; fotoQuitar = true; verFoto(null); };
@@ -819,7 +819,7 @@
       await Cuenta.rpc('set_foto_producto', { p_key: prod.id, p_foto: nueva });
       if (window.CFX_NUBE && fotoVieja && fotoVieja !== nueva) CFX_NUBE.borrar(fotoVieja);
       fotoVieja = nueva; prod.foto = !fotoQuitar;
-    } catch (err) { Core.toast('📷 Foto: ' + err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('📷 Foto: ' + err.message); }
   }
 
   // Precio y stock por opción (tabla variantes): una fila por cada opción escrita arriba.
@@ -881,7 +881,7 @@
       if (borrar || !p.publicado) { await Cuenta.rpc('catalog_delete', { p_key: p.id }); p.foto = false; }
       else await Cuenta.rpc('catalog_upsert', { p_key: p.id, p_nombre: p.nombre, p_precio: p.precio, p_premium: p.premium, p_categoria: p.categoria, p_vip: !!p.vip, p_descripcion: p.desc || '', p_opciones: p.ops || '' });
       return true;
-    } catch (e) {
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja');
       Core.toast('Catálogo: ' + e.message);
       return false;
     }
@@ -923,15 +923,15 @@
       const v = leerVenta();
       if (!ventaFabrica(v) || prod.venta) {
         try { prod.venta = await Cuenta.rpc('catalogo_venta', { p_key: prod.id, p: v }); if (prod.venta.tipo !== 'producto') prod.stock = ''; }
-        catch (err) { Core.toast('🛒 Venta online: ' + err.message); }
+        catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('🛒 Venta online: ' + err.message); }
       }
     }
     if (!esCliente && prod.publicado) {  // G196 #14: código propio (vacío = automático)
       const cod = $('p-codigo').value.trim();
-      if (cod !== (prod.codigo || '')) { try { prod.codigo = await Cuenta.rpc('catalogo_codigo', { p_key: prod.id, p_codigo: cod }) || undefined; } catch (err) { Core.toast('🏷️ Código: ' + err.message); } }
+      if (cod !== (prod.codigo || '')) { try { prod.codigo = await Cuenta.rpc('catalogo_codigo', { p_key: prod.id, p_codigo: cod }) || undefined; } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('🏷️ Código: ' + err.message); } }
     }
     if (!esCliente && prod.publicado) Cuenta.rpc('set_stock', { p_key: prod.id, p_stock: prod.stock === '' ? null : prod.stock }).catch(() => {});
-    if (!esCliente && prod.publicado && (prod.ops || (prod.vars || []).length)) Cuenta.rpc('variantes_guardar', { p_clave: prod.id, p_lista: prod.ops ? prod.vars || [] : [] }).catch((e) => Core.toast('⚠️ ' + (e.message || e)));
+    if (!esCliente && prod.publicado && (prod.ops || (prod.vars || []).length)) Cuenta.rpc('variantes_guardar', { p_clave: prod.id, p_lista: prod.ops ? prod.vars || [] : [] }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); return Core.toast('⚠️ ' + (e.message || e)); });
     guardarProductos();
     Core.toast('Producto guardado');
     limpiarForm(); renderProds(); setTimeout(traerCodigos, 900);  // después de set_stock (con stock pasa a 📦 y recibe código)
@@ -1109,7 +1109,7 @@
       try {
         await Cuenta.rpc('catalog_upsert', { p_key: p.id, p_nombre: p.nombre, p_precio: p.precio, p_premium: p.premium, p_categoria: p.categoria, p_vip: !!p.vip, p_descripcion: p.desc || '', p_opciones: p.ops || '' });
         p.publicado = true; p.sync35 = true; n++;
-      } catch (e) {
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja');
         guardarProductos();
         if (!/Failed|conexión/i.test(e.message)) Core.toast('Catálogo: ' + e.message);
         return; // se reintenta la próxima vez que abras la Caja

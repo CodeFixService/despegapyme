@@ -30,7 +30,7 @@
   async function giftcards(z, o) {
     if (!puede('giftcards')) return candado(z, 'giftcards', 'Vende tarjetas de regalo con código. Se canjean en la Caja (' + IC('🎁', 'regalo', 'en') + ' Gift card) o en el carrito de tu tienda, hasta agotar el saldo.', o);
     if (window.CFX_GIFTCARDS) return window.CFX_GIFTCARDS.panel(z, { rpc: R });  // G205 d 🎁 pantalla del núcleo (venta con CFX_VENTA); lo de abajo queda de respaldo
-    let d; try { d = await R('giftcard_lista'); } catch (e) { return error(z, e); }
+    let d; try { d = await R('giftcard_lista'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); return error(z, e); }
     const tienda = (Cuenta.account || {}).empresa || 'mi tienda';
     const msg = (g) => '🎁 Gift card de ' + tienda + ' por ' + $$(g.saldo) + (g.para ? ' para ' + g.para : '') + '\nCódigo: ' + g.codigo +
       '\nÚsala en la caja o escríbela en el carrito (campo Cupón) hasta el ' + fecha(g.vence) + '.';
@@ -61,21 +61,21 @@
             n.querySelector('[data-copiar]').onclick = () => { try { navigator.clipboard.writeText(msg(g)); Core.toast('📋 Copiado'); } catch (e) { Core.toast(g.codigo); } };
             n.querySelector('[data-wanueva]').onclick = () => abrirWa('', msg(g));
           }
-        } catch (e) { Core.toast('⚠️ ' + e.message); b.disabled = false; }
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); b.disabled = false; }
         return;
       }
       const g = d.lista.find((x) => x.id === (b.dataset.wa || b.dataset.anular));
       if (!g) return;
       if (b.dataset.wa) return abrirWa('', msg(g));
       if (!(await Core.confirmar('¿Anular la gift card ' + g.codigo + '? Ya no se podrá usar.'))) return;
-      try { await R('giftcard_anular', { p_id: g.id }); Core.toast('Gift card anulada'); giftcards(z, o); } catch (e) { Core.toast('⚠️ ' + e.message); }
+      try { await R('giftcard_anular', { p_id: g.id }); Core.toast('Gift card anulada'); giftcards(z, o); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); }
     };
   }
 
   /* ---------- 🛒 Carritos olvidados ---------- */
   async function carritos(z, o) {
     if (!puede('carrito')) return candado(z, 'carrito', 'Mira quién dejó productos en el carrito sin pedir y escríbele por WhatsApp con un toque. Además le llega un aviso solo al día siguiente.', o);
-    let L; try { L = await R('cfx_carritos_mios'); } catch (e) { return error(z, e); }
+    let L; try { L = await R('cfx_carritos_mios'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); return error(z, e); }
     const tienda = (Cuenta.account || {}).empresa || 'nuestra tienda';
     const link = (Cuenta.account || {}).slug ? Core.rootUrl() + 't/?s=' + encodeURIComponent(Cuenta.account.slug) : '';
     const txt = (x) => 'Hola ' + (x.nombre || '') + ' 👋 Vimos que dejaste en tu carrito de ' + tienda + ': ' + (x.items || []).map((i) => i.cant + ' × ' + (i.nombre || 'producto')).join(', ') +
@@ -116,7 +116,7 @@
   /* ---------- 📦 Stock mínimo y proveedores ---------- */
   async function proveedores(z, o) {
     if (!puede('proveedores')) return candado(z, 'proveedores', 'Ponle a cada producto su stock mínimo y su proveedor: te avisamos cuando baja y armas el pedido por WhatsApp con un toque.', o);
-    let d; try { d = await R('proveedores_lista'); } catch (e) { return error(z, e); }
+    let d; try { d = await R('proveedores_lista'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); return error(z, e); }
     const optV = (sel) => '<option value="">Sin proveedor</option>' + d.proveedores.map((v) => '<option value="' + esc(v.id) + '"' + (v.id === sel ? ' selected' : '') + '>' + esc(v.nombre) + '</option>').join('');
     const bajos = d.productos.filter((p) => p.bajo).length;
     const c = caja(z, '<div class="gx-k"><div><small class="muted">Bajo el mínimo</small><b' + (bajos ? ' class="gx-bajo"' : '') + '>' + bajos + '</b></div><div><small class="muted">Proveedores</small><b>' + d.proveedores.length + '</b></div></div>' +
@@ -133,7 +133,7 @@
     c.onchange = async (ev) => {
       const i = ev.target.dataset.min || ev.target.dataset.prov; if (i == null) return;
       const p = d.productos[+i], m = c.querySelector('[data-min="' + i + '"]').value, v = c.querySelector('[data-prov="' + i + '"]').value;
-      try { await R('producto_minimo', { p_clave: p.clave, p_min: m === '' ? null : Math.round(+m), p_proveedor: v || null }); Core.toast('✅ ' + p.nombre + ' guardado'); } catch (e) { Core.toast('⚠️ ' + e.message); }
+      try { await R('producto_minimo', { p_clave: p.clave, p_min: m === '' ? null : Math.round(+m), p_proveedor: v || null }); Core.toast('✅ ' + p.nombre + ' guardado'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); }
     };
     c.onclick = async (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
@@ -148,7 +148,7 @@
           if (!(await Core.confirmar('¿Borrar a ' + (v ? v.nombre : 'este proveedor') + '? Sus productos quedan sin proveedor.'))) return;
           await R('proveedor_borrar', { p_id: b.dataset.borrarv }); return proveedores(z, o);
         }
-      } catch (e) { Core.toast('⚠️ ' + e.message); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); }
     };
   }
 
@@ -156,7 +156,7 @@
   // El total de siempre es lo que ve la tienda online; cada sucursal guarda su parte y la principal es lo que queda.
   async function sucursales(z, o) {
     if (!puede('sucursales')) return candado(z, 'sucursales', 'Lleva el stock separado por local o bodega: la Caja de cada sucursal descuenta de lo suyo y mueves mercadería entre ellas con un toque.', o);
-    let d; try { d = await R('bodegas_lista'); } catch (e) { return error(z, e); }
+    let d; try { d = await R('bodegas_lista'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); return error(z, e); }
     const B = d.bodegas, otras = B.filter((b) => !b.principal), nom = (id) => (B.find((b) => b.id === id) || {}).nombre || '';
     const opt = (sel) => B.map((b) => '<option value="' + esc(b.id) + '"' + (b.id === sel ? ' selected' : '') + '>' + esc(b.nombre) + '</option>').join('');
     const cant = (p, b) => b.principal ? (p.principal == null ? '' : Math.max(0, p.principal)) : (p.en[b.id] == null ? '' : p.en[b.id]);
@@ -184,7 +184,7 @@
       const t = ev.target; if (t.dataset.p == null || !t.dataset.b) return;
       const p = d.productos[+t.dataset.p], v = t.value === '' ? 0 : Math.round(+t.value);
       if (!(v >= 0)) return Core.toast('Cantidad no válida');
-      try { await R('bodega_stock_fijar', { p_bodega: t.dataset.b, p_clave: p.clave, p_cant: v }); Core.toast('✅ ' + p.nombre + ' en ' + nom(t.dataset.b) + ': ' + v); sucursales(z, o); } catch (e) { Core.toast('⚠️ ' + e.message); }
+      try { await R('bodega_stock_fijar', { p_bodega: t.dataset.b, p_clave: p.clave, p_cant: v }); Core.toast('✅ ' + p.nombre + ' en ' + nom(t.dataset.b) + ': ' + v); sucursales(z, o); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); }
     };
     c.onclick = async (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
@@ -206,7 +206,7 @@
           if (!(await Core.confirmar('¿Borrar la sucursal ' + nom(b.dataset.borrarb) + '? Lo que tenía vuelve a la principal (no se pierde stock).'))) return;
           await R('bodega_borrar', { p_id: b.dataset.borrarb }); Core.toast('Sucursal borrada'); return sucursales(z, o);
         }
-      } catch (e) { Core.toast('⚠️ ' + e.message); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); }
     };
   }
   // 📣 Promos en la app de tus clientes (núcleo).
@@ -217,9 +217,9 @@
   async function mercadolibre(z, o) {
     if (!puede('mercadolibre')) return candado(z, 'mercadolibre', 'Une tus productos con tus publicaciones de Mercado Libre: cuando vendes allá se descuenta aquí, y si cambias el stock aquí se actualiza allá.', o);
     let pend = null; try { pend = JSON.parse(sessionStorage.getItem('cfx-ml-volver') || 'null'); sessionStorage.removeItem('cfx-ml-volver'); } catch (e) { /* nada */ }
-    if (pend) { try { const r = await R('ml_volver', { p_state: pend[0], p_code: pend[1] }); Core.toast('✅ Mercado Libre conectado' + (r && r.nick ? ': ' + r.nick : '')); } catch (e) { Core.toast('⚠️ ' + e.message); } }
-    let d; try { d = await R('ml_estado'); } catch (e) { return error(z, e); }
-    const irML = async (b) => { b.disabled = true; try { const u = await R('ml_conectar'); if (/^https:\/\/auth\.mercadolibre\.cl\//.test(u)) location.href = u; } catch (e) { b.disabled = false; Core.toast('⚠️ ' + e.message); } };
+    if (pend) { try { const r = await R('ml_volver', { p_state: pend[0], p_code: pend[1] }); Core.toast('✅ Mercado Libre conectado' + (r && r.nick ? ': ' + r.nick : '')); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); } }
+    let d; try { d = await R('ml_estado'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); return error(z, e); }
+    const irML = async (b) => { b.disabled = true; try { const u = await R('ml_conectar'); if (/^https:\/\/auth\.mercadolibre\.cl\//.test(u)) location.href = u; } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); b.disabled = false; Core.toast('⚠️ ' + e.message); } };
     if (!d.conectado) {
       const c = caja(z, '<p class="muted">Conecta tu cuenta de Mercado Libre y une cada producto con su publicación: el stock queda igual en los dos lados, sin anotar a mano.</p>' +
         (d.app ? '<button type="button" class="ok" data-ml="conectar">' + IC('🔗 ', 'enlace') + 'Conectar Mercado Libre</button><p><small class="muted">Te lleva a Mercado Libre a dar el permiso y vuelves aquí.</small></p>'
@@ -253,7 +253,7 @@
         if (k === 'salir') { if (!(await Core.confirmar('¿Desconectar Mercado Libre? Las publicaciones unidas quedan guardadas para cuando vuelvas a conectar.'))) return; await R('ml_desconectar'); return mercadolibre(z, o); }
         if (k === 'traer') {
           const l = c.querySelector('[data-ml=lista]'); b.disabled = true; l.innerHTML = '<p class="muted">Trayendo tus publicaciones…</p>';
-          let P; try { P = await R('ml_publicaciones'); } catch (e) { b.disabled = false; l.innerHTML = '<p class="gx-err">' + IC('⚠️ ', 'alerta', 'ambar') + esc(e.message) + '</p>'; return; }
+          let P; try { P = await R('ml_publicaciones'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); b.disabled = false; l.innerHTML = '<p class="gx-err">' + IC('⚠️ ', 'alerta', 'ambar') + esc(e.message) + '</p>'; return; }
           b.disabled = false;
           l.innerHTML = '<h3>Tus publicaciones activas</h3>' + (P.length ? '<p><small class="muted">Elige qué producto de tu tienda es cada una.</small></p>' + P.map((p) => '<div class="gx-f">' +
             (p.foto ? '<img src="' + esc(p.foto) + '" alt="" width="44" height="44" style="border-radius:8px;object-fit:cover;flex:none;background:var(--cfx-suave,#8881)">' : '') +
@@ -263,12 +263,12 @@
           return;
         }
         if (b.dataset.soltar) { await R('ml_vincular', { p_item: b.dataset.soltar, p_clave: null }); Core.toast('Soltada'); return mercadolibre(z, o); }
-      } catch (e) { Core.toast('⚠️ ' + e.message); b.disabled = false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); b.disabled = false; }
     };
     c.onchange = async (ev) => {
       const s = ev.target.closest('[data-unir]'); if (!s) return;
       try { await R('ml_vincular', { p_item: s.dataset.unir, p_clave: s.value || null, p_titulo: s.dataset.tit }); Core.toast(s.value ? '✅ Unida: el stock se manda en unos minutos' : 'Soltada'); return mercadolibre(z, o); }
-      catch (e) { Core.toast('⚠️ ' + e.message); }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); }
     };
   }
 
@@ -299,8 +299,8 @@
   }
   // 🏷️ Desde Pedidos: revisa destino y paquete, elige el servicio con su precio y crea la etiqueta.
   async function courierEtiqueta(id, alListo) {
-    let d; try { d = await R('courier_preparar', { p_id: id }); } catch (e) { return Core.toast('⚠️ ' + e.message); }
-    if (d.hecha) { try { return verEtiqueta(await R('courier_etiqueta_ver', { p_id: id })); } catch (e) { return Core.toast('⚠️ ' + e.message); } }
+    let d; try { d = await R('courier_preparar', { p_id: id }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); return Core.toast('⚠️ ' + e.message); }
+    if (d.hecha) { try { return verEtiqueta(await R('courier_etiqueta_ver', { p_id: id })); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); return Core.toast('⚠️ ' + e.message); } }
     const h = window.CFX_MENU.hoja('🏷️ Etiqueta Chilexpress'); estilo();
     h.zona.insertAdjacentHTML('afterbegin', '<div class="gx"><p>Para <b>' + esc(d.cliente) + '</b>' + (d.tel ? ' · ' + esc(d.tel) : '') + '</p>' +
       '<label for="cxCom">Comuna</label><input id="cxCom" maxlength="40" value="' + esc(d.comuna || '') + '">' +
@@ -316,7 +316,7 @@
     const z = h.zona, v = (k) => z.querySelector('#' + k).value;
     z.querySelector('[data-cx=cot]').onclick = async (ev) => {
       const b = ev.currentTarget; b.disabled = true; const ops = z.querySelector('[data-cx=ops]'); ops.innerHTML = '<p class="muted">Cotizando…</p>';
-      let q; try { q = await R('courier_cotizar', { p_comuna: v('cxCom'), p_peso: Number(v('cxPeso')), p_tamano: v('cxTam'), p_valor: d.valor }); } catch (e) { q = { error: e.message }; }
+      let q; try { q = await R('courier_cotizar', { p_comuna: v('cxCom'), p_peso: Number(v('cxPeso')), p_tamano: v('cxTam'), p_valor: d.valor }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); q = { error: e.message }; }
       ops.innerHTML = opciones(q, 'cxSrv'); b.disabled = false;
     };
     const cr = z.querySelector('[data-cx=crear]');
@@ -329,12 +329,12 @@
         Cuenta.sb.functions.invoke('enviar').catch(() => {});
         Core.toast('🏷️ Etiqueta lista · OT ' + r.ot); h.cerrar(); if (alListo) alListo();
         setTimeout(() => verEtiqueta(r), 250);
-      } catch (e) { Core.toast('⚠️ ' + e.message); cr.disabled = false; cr.textContent = '🏷️ Crear etiqueta'; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); cr.disabled = false; cr.textContent = '🏷️ Crear etiqueta'; }
     };
   }
   async function courier(z, o) {
     if (!puede('courier')) return candado(z, 'courier', 'Cotiza el envío con Chilexpress y saca la etiqueta desde el pedido. El código de seguimiento le llega solo a tu cliente.', o);
-    let d; try { d = await R('courier_estado'); } catch (e) { return error(z, e); }
+    let d; try { d = await R('courier_estado'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); return error(z, e); }
     const llave = (k, t, on, ph) => '<label for="cx_' + k + '">' + t + (on ? ' <small class="muted">' + IC('✅ ', 'ok', 'verde') + 'guardada</small>' : '') + '</label><input id="cx_' + k + '" autocomplete="off" spellcheck="false" maxlength="64" placeholder="' + (on ? 'Escribe solo para cambiarla' : ph) + '">';
     const c = caja(z, (d.conectado ? '<p>' + IC('✅ ', 'ok', 'verde') + 'Chilexpress conectado' + (d.prueba ? ' · ' + IC('🧪', 'matraz', 'en') + ' modo prueba' : '') + (d.etiquetas ? ' · ' + IC('🏷️', 'etiqueta', 'en') + ' etiquetas activas' : ' · solo cotizar') + '</p>'
       : '<p class="muted">Conecta tu cuenta de Chilexpress: cotizas cualquier envío y sacas la etiqueta desde Pedidos.</p>') +
@@ -372,7 +372,7 @@
         const k = b.dataset.cx;
         if (k === 'cotizar') {
           const res = c.querySelector('[data-cx=res]'); b.disabled = true; res.innerHTML = '<p class="muted">Cotizando…</p>';
-          let q; try { q = await R('courier_cotizar', { p_comuna: v('cxqCom'), p_peso: Number(v('cxqPeso')), p_tamano: v('cxqTam'), p_valor: 0 }); } catch (e) { q = { error: e.message }; }
+          let q; try { q = await R('courier_cotizar', { p_comuna: v('cxqCom'), p_peso: Number(v('cxqPeso')), p_tamano: v('cxqTam'), p_valor: 0 }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); q = { error: e.message }; }
           res.innerHTML = opciones(q); b.disabled = false; return;
         }
         if (k === 'guardar' || k === 'quitar') {
@@ -383,7 +383,7 @@
             rem_nombre: v('cx_nom'), rem_tel: v('cx_tel'), rem_correo: v('cx_mail'), peso: Number(v('cx_peso')) || 1, tamano: v('cx_tam'), borrar_envios: k === 'quitar' } });
           Core.toast('✅ Guardado'); return courier(z, o);
         }
-      } catch (e) { Core.toast('⚠️ ' + e.message); b.disabled = false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); b.disabled = false; }
     };
   }
 

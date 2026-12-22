@@ -107,7 +107,7 @@
       $('ok').classList.remove('hidden');
       $('okTxt').textContent = (s ? 'Te avisaremos con una notificación' : 'Te escribiremos') +
         (s && email ? ' y por correo' : '') + ' cuando haya ofertas de ' + (info.empresa || 'nosotros') + '.';
-    } catch (e) {
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'suscribirse');
       $('err').textContent = e.message;
     } finally { $('btn').disabled = false; }
   };

@@ -415,7 +415,7 @@
         if (b && 'q' in b.dataset) return fin({ quitar: true });
         if (!b || !('g' in b.dataset)) return;
         const o = {}; d.querySelectorAll('[data-fac]').forEach((i) => { o[i.dataset.fac] = i.value.trim(); });
-        try { fin({ datos: facturaRevisar(o) }); } catch (x) { const er = d.querySelector('[data-err]'); er.textContent = x.message; er.classList.remove('hidden'); }
+        try { fin({ datos: facturaRevisar(o) }); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'core'); const er = d.querySelector('[data-err]'); er.textContent = x.message; er.classList.remove('hidden'); }
       };
       document.body.appendChild(d);
     });

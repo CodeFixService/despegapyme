@@ -475,7 +475,7 @@
       await publicarFicha(guardada);
       db.set('fichas', fichas);
       Core.toast('✅ Diseño guardado y publicado: ' + (cuenta.is_admin ? 'la ven todas las empresas' : 'la ven tus clientes en Ofertas'));
-    } catch (err) { Core.toast('Guardada en este celular, pero no se publicó: ' + err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'fichas'); Core.toast('Guardada en este celular, pero no se publicó: ' + err.message); }
   };
 
   function thumbnail() {
@@ -540,7 +540,7 @@
       const d = Object.assign({}, f); delete d.thumb;
       for (const k of ['foto', 'logo']) if (typeof d[k] === 'string' && d[k].startsWith('data:')) { d[k] = await alaNube(d[k]); if (d[k].startsWith('data:') && d[k].length > 200000) d[k] = null; }
       await escribir('ficha_datos_guardar', { p_key: f.id, p_datos: d }, '🎨 Guardar ' + (f.titulo || 'Diseño'));
-    } catch (e) { /* base vieja o sin red: queda en este celular */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'fichas'); /* base vieja o sin red: queda en este celular */ }
   }
   // G156: diseños de tu cuenta que este celular no tiene (app limpiada u otro celular) vuelven a la Galería.
   async function recuperarFichas() {
@@ -549,7 +549,7 @@
     if (!faltan.length) return;
     faltan.forEach((x) => fichas.push(Object.assign({}, DEFAULT, { titulo: x.titulo, subtitulo: x.detalle, precio: Core.precioNum(x.precio) || '', antes: '', plantilla: x.tipo || 'oferta' },
       x.datos || {}, { id: x.key, thumb: x.imagen || null, fecha: x.fecha || Date.now(), pubAt: x.fecha || Date.now() })));
-    for (const f of fichas) if (!f.thumb) { try { await draw(f); f.thumb = thumbnail(); } catch (e) { /* queda el cuadro neutro */ } }
+    for (const f of fichas) if (!f.thumb) { try { await draw(f); f.thumb = thumbnail(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'fichas'); /* queda el cuadro neutro */ } }
     await draw(ficha);
     db.set('fichas', fichas); renderGaleria();
     Core.toast('♻️ ' + faltan.length + ' diseño(s) recuperados de tu cuenta');
@@ -560,7 +560,7 @@
     let n = 0;
     for (const f of pend) {
       try { await publicarFicha(f); n++; }
-      catch (e) { Core.toast('Diseños sin publicar: ' + e.message); break; }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'fichas'); Core.toast('Diseños sin publicar: ' + e.message); break; }
     }
     if (n) {
       db.set('fichas', fichas);
@@ -654,7 +654,7 @@
       await Cuenta.crearUsuario(d);
       if (tel) {
         try { await Cuenta.rpc('set_client_phone', { p_email: d.email, p_tel: tel }); }
-        catch (e) { Core.toast('Cliente creado, pero no se guardó el WhatsApp: ' + e.message); }
+        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'fichas'); Core.toast('Cliente creado, pero no se guardó el WhatsApp: ' + e.message); }
       }
       ultimoAcceso = Cuenta.mensajeAcceso(Object.assign({ tienda: cuenta.empresa || ajustes.negocio }, d));
       ultimoTel = tel;
@@ -665,7 +665,7 @@
       await cargarAppClientes();
       const nuevo = appClientes.find((c) => c.email === d.email.toLowerCase());
       if (nuevo && tag) { tagsApp[nuevo.id] = tag; db.set('tagsApp', tagsApp); renderClientes(); }
-    } catch (err) { $('c-err').textContent = err.message; } finally { $('bAddCliente').disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'fichas'); $('c-err').textContent = err.message; } finally { $('bAddCliente').disabled = false; }
   };
   $('c-wsp').onclick = () => window.open('https://wa.me/' + ultimoTel + '?text=' + encodeURIComponent(ultimoAcceso), '_blank');
   $('c-copiar').onclick = () => navigator.clipboard.writeText(ultimoAcceso).then(() => Core.toast('Copiado'));
@@ -744,7 +744,7 @@
         if (tag !== null) { tagsApp[id] = tag.trim().toLowerCase(); db.set('tagsApp', tagsApp); }
         Core.toast('Guardado');
         cargarAppClientes();
-      } catch (err) { Core.toast(err.message); }
+      } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'fichas'); Core.toast(err.message); }
     }
   };
 
@@ -820,7 +820,7 @@
         k.notifId = await programarAutomatico(k);
 
         if (canales.length) k.avisado = true; // el servidor la envía solo; no hace falta recordatorio
-      } catch (err) {
+      } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'fichas');
         if (canales.length) throw err;
         aviso = 'Campaña guardada, pero no se publicó en Ofertas: ' + err.message;
       }
@@ -834,7 +834,7 @@
         Core.toast('✅ Programada: aparecerá en Ofertas de tus clientes a esa hora');
         Core.askNotify();
       }
-    } catch (err) {
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'fichas');
       Core.toast(err.message);
     } finally { $('bAddCampana').disabled = false; }
   };
@@ -963,7 +963,7 @@
     ajustes.tel = $('a-tel').value.trim();
     db.set('ajustes', ajustes); draw(ficha); Core.toast('Guardado');
     // Tus clientes usan este WhatsApp para enviarte pedidos.
-    if (ajustes.tel) Cuenta.rpc('set_my_phone', { p_tel: ajustes.tel }).catch((e) => Core.toast(e.message));
+    if (ajustes.tel) Cuenta.rpc('set_my_phone', { p_tel: ajustes.tel }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'fichas'); return Core.toast(e.message); });
   };
   $('a-logo').onchange = async (e) => {
     const file = e.target.files[0];
@@ -980,7 +980,7 @@
   async function subirLogo() {
     if (!ajustes.logo) return;
     try { Cuenta.aplicarLogo(await Cuenta.rpc('set_mi_logo', { p_logo: await Core.logoChico(ajustes.logo) })); Core.toast('✅ Logo guardado: también se ve arriba'); }
-    catch (err) { Core.toast('Logo: ' + err.message); }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'fichas'); Core.toast('Logo: ' + err.message); }
   }
   $('bNotif').onclick = async () => Core.toast(await Core.askNotify() ? 'Notificaciones activadas' : 'Permiso denegado');
   $('bProbar').onclick = () => Core.notify('Despega Pyme', { body: 'Así te avisaré de tus campañas 📣' });
@@ -989,7 +989,7 @@
       await Cuenta.redeem($('l-key').value);
       Core.toast('🎉 ¡Versión Pro activada!');
       fillAjustes(); fillForm(); draw(ficha);
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'fichas'); Core.toast(err.message); }
   };
 
   /* ---------- Suscriptores (Pro) ---------- */
@@ -1016,7 +1016,7 @@
       fxSubs = barra(fxSubs, 'fxSubs', 'subsLista', { items: '[data-sub]', buscar: 'Buscar suscriptor…', clave: 'dp-fichas-subs', min: 6,
         grupos: [{ k: 'push', t: 'Notificaciones', op: [['si', 'Con notificaciones'], ['no', 'Sin notificaciones']] }, { k: 'correo', t: 'Correo', op: [['si', 'Con correo'], ['no', 'Sin correo']] }],
         fecha: true, orden: true, vacio: 'Ningún suscriptor coincide' });
-    } catch (e) { $('subsLista').innerHTML = '<li class="empty">Sin conexión</li>'; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'fichas'); $('subsLista').innerHTML = '<li class="empty">Sin conexión</li>'; }
   }
   $('subsLista').onclick = async (e) => {
     const id = (e.target.closest('button, a') || e.target).dataset.id;
@@ -1047,7 +1047,7 @@
     try {
       const v = await Cuenta.rpc('notification_views', { p_ids: ids });
       v.forEach((x) => { if (estadoAuto[x.id]) estadoAuto[x.id].vistos = x.vistos; });
-    } catch (e) { /* sin red */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'fichas'); /* sin red */ }
     renderCampanas();
   }
 
@@ -1088,7 +1088,7 @@
     let n = 0;
     for (const k of pend) {
       try { k.notifId = await programarAutomatico(Object.assign({}, k, { canales: [] })); n++; }
-      catch (e) { Core.toast('Campañas sin publicar: ' + e.message); break; } // se reintenta al volver a abrir
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'fichas'); Core.toast('Campañas sin publicar: ' + e.message); break; } // se reintenta al volver a abrir
     }
     if (n) { db.set('campanas', campanas); renderCampanas(); Core.toast('🏷️ ' + n + ' campaña(s) publicadas en Ofertas de tus clientes'); }
   }

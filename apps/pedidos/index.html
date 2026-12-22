@@ -231,7 +231,7 @@
       hilos = {};
       try { (await Cuenta.rpc('cfx_hilos_sin_leer', { p_refs: pedidos.filter((p) => p.cliente_id).map((p) => 'pedido:' + p.id) }) || []).forEach((x) => { hilos[x.ref] = x.n; }); } catch (e) { /* sin chat */ }
     }
-    catch (e) { $('lista').innerHTML = '<p class="empty">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'pedidos'); $('lista').innerHTML = '<p class="empty">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
     const nuevos = vistos && ultFiltro === filtro ? pedidos.filter((p) => !vistos.has(p.id) && ['pagando', 'en_revision', 'recibido'].includes(p.estado)) : [];
     vistos = vistos || new Set(); ultFiltro = filtro; pedidos.forEach((p) => vistos.add(p.id));
     pintar();
@@ -442,7 +442,7 @@
       }
       Cuenta.sb.functions.invoke('enviar').catch(() => {});
       cargar(); Cuenta.contar();
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'pedidos'); Core.toast(err.message); }
   };
 
   /* ---------- Cupones (Pro) ---------- */
@@ -463,7 +463,7 @@
         grupos: [{ k: 'estado', t: 'Estado', op: [['vigente', 'Vigente'], ['vencido', 'Vencido'], ['sinfecha', 'Sin vencimiento']] }],
         orden: [['', 'Recientes'], ['az', 'A–Z'], ['pct', 'Mayor descuento'], ['usos', 'Más usados']], vacio: 'Ningún cupón coincide' });
       else if (fxCup) fxCup.refrescar();
-    } catch (e) { $('cupones').innerHTML = '<li class="empty">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</li>'; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'pedidos'); $('cupones').innerHTML = '<li class="empty">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</li>'; }
   }
   $('bCupon').onclick = async () => {
     // Se revisa aquí antes de ir al servidor (antes salía un error 400 al tocar Guardar vacío).
@@ -475,7 +475,7 @@
       await Cuenta.rpc('cfx_desc_guardar', { p_codigo: $('cCodigo').value, p_porcentaje: parseInt($('cPct').value, 10), p_hasta: $('cHasta').value || null });
       $('cCodigo').value = ''; $('cPct').value = ''; $('cHasta').value = '';
       Core.toast('🎟️ Cupón guardado: compártelo con tus clientes'); cargarCupones();
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'pedidos'); Core.toast(err.message); }
   };
   /* G30: 🎟️ Tarjeta de sellos (antes en Ajustes → Mi tienda). Guarda con set_mi_tienda sin tocar el resto de la tienda. */
   let TIENDA = null;
@@ -503,7 +503,7 @@
         p_sellos_meta: isNaN(meta) ? null : meta, p_sellos_premio: $('tPremio').value });
       TIENDA.sellos_meta = isNaN(meta) ? null : meta; TIENDA.sellos_premio = $('tPremio').value;
       Core.toast('✅ Tarjeta de sellos guardada');
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'pedidos'); Core.toast(err.message); }
   };
   $('cupones').onclick = async (e) => {
     const id = e.target.dataset.c;
@@ -538,7 +538,7 @@
       $('sTop').innerHTML = s.top_productos.length ? s.top_productos.map((p) => fila(Core.esc(p.nombre), p.cant + ' · ' + precio(p.monto))).join('') : '<li class="empty">Sin pedidos aún</li>';
       $('sMejores').innerHTML = s.mejores_clientes.length ? s.mejores_clientes.map((c) => fila(Core.esc(c.nombre), c.pedidos + ' pedidos · ' + precio(c.monto))).join('') : '<li class="empty">Sin pedidos aún</li>';
       $('sVistas').innerHTML = s.vistas.length ? s.vistas.map((v) => fila(Core.esc(v.titulo), IC('ojo') + v.vistas)).join('') : '<li class="empty">Aún no publicas diseños</li>';
-    } catch (e) { Core.toast(e.message); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'pedidos'); Core.toast(e.message); }
   }
 
   // Barras de una sola serie (el título de la tarjeta la nombra). Tocar o pasar el dedo muestra el valor arriba del gráfico.
@@ -614,7 +614,7 @@
         await Cuenta.rpc('cfx_desc_guardar', { p_codigo: codigo, p_porcentaje: pct, p_hasta: hasta.toLocaleDateString('sv-SE') });
         cuponesHechos[codigo] = hasta.toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
         Core.toast('🏷️ Cupón ' + codigo + ' creado'); verSeg(k);
-      } catch (e) { Core.toast(e.message); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'pedidos'); Core.toast(e.message); }
     };
   }
 

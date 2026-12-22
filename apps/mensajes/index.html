@@ -186,7 +186,7 @@
         '</div><div class="grow"><b>' + Core.esc(c.nombre) + '</b><div class="muted">' + Core.esc(ROL[c.rol] || '') +
         (c.detalle ? ' · ' + Core.esc(c.detalle) : '') + '</div></div></li>').join('')
         : '<li class="empty">' + (yo.role === 'user' ? 'Aún no tienes clientes. Invítalos desde el inicio.' : 'Sin contactos disponibles') + '</li>';
-    } catch (e) { Core.toast(e.message); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'mensajes'); Core.toast(e.message); }
   };
   $('contactos').onclick = (e) => {
     const li = e.target.closest('li[data-id]');
@@ -259,7 +259,7 @@
       $('texto').value = '';
       Cuenta.sb.functions.invoke('enviar').catch(() => {}); // aviso push inmediato
       await cargarHilo(true);
-    } catch (e) { Core.toast(e.message); await pintarCupo(); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'mensajes'); Core.toast(e.message); await pintarCupo(); }
   }
   $('bEnviar').onclick = enviar;
 
@@ -303,7 +303,7 @@
       rapidas = await Cuenta.rpc('set_mis_respuestas', { p_lista: l });
       $('editRap').classList.add('hidden'); pintarRapidas();
       Core.toast('⚡ Respuestas rápidas guardadas');
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'mensajes'); Core.toast(err.message); }
   };
   $('texto').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(min-width: 860px)').matches) { e.preventDefault(); enviar(); } });
 
@@ -316,14 +316,14 @@
       const r = await Cuenta.rpc('cfx_msg_reportar', { p_mensaje: id, p_motivo: motivo });
       if (!r.ok) throw new Error(r.error);
       Core.toast('Gracias. El administrador revisará el reporte.');
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'mensajes'); Core.toast(err.message); }
   };
 
   $('bBorrarChat').onclick = async () => {
     if (!actual || !await Core.confirmar('¿Borrar toda la conversación con ' + actual.nombre + '? Se borra para los dos.')) return;
     try { await Cuenta.rpc('cfx_msg_borrar', { p_otro: actual.id }); Core.toast('Chat borrado'); actual = null; $('wrap').classList.remove('abierto'); $('cab').classList.add('hidden'); $('comp').classList.add('hidden');
       $('msgs').innerHTML = '<div class="vacio">Elige una conversación o toca <b>＋ Nuevo</b>.</div>'; cargarLista(); }
-    catch (err) { Core.toast(err.message); }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'mensajes'); Core.toast(err.message); }
   };
   $('bBloquear').onclick = async () => {
     if (!actual) return;
@@ -334,7 +334,7 @@
       $('bBloquear').textContent = bloqueado ? 'Desbloquear' : 'Bloquear';
       Core.toast(bloqueado ? 'Contacto bloqueado' : 'Contacto desbloqueado');
       pintarCupo();
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'mensajes'); Core.toast(err.message); }
   };
 
   $('bVolverLista').onclick = () => {
@@ -355,7 +355,7 @@
         const cs = await Cuenta.rpc('my_contacts');
         const k = cs.find((x) => x.id === con);
         if (k) abrir({ id: k.id, nombre: k.nombre, rol: k.rol, bloqueado: false });
-      } catch (e) { /* sin red */ }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'mensajes'); /* sin red */ }
     }
     if (txt && actual && !$('texto').value) { $('texto').value = txt; $('texto').focus(); }
   }

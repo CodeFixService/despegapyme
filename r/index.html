@@ -170,13 +170,13 @@
       const r = await Cuenta.rpc('mp_pagar', { p_ref: tk, p_volver: location.origin + location.pathname + '?t=' + encodeURIComponent(tk), ...(bt.dataset.medio === 'flow' ? { p_medio: 'flow' } : {}) });
       if (!r.ok) throw new Error(r.error);
       location.href = r.url;
-    } catch (err) { Core.toast(err.message); bt.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'r'); Core.toast(err.message); bt.disabled = false; }
   }; });
   $('envio').onclick = (e) => { const b = e.target.closest('[data-copiar]'); if (b) Core.copiar(b.dataset.copiar, '📋 Código copiado'); };
   $('bMail').onclick = async () => {
     $('bMail').disabled = true;
     try { const r = await Cuenta.rpc('pedido_correo_guardar', { p_ref: tk, p_correo: $('rMail').value }); if (!r.ok) throw new Error(r.error); Core.toast('✉️ Listo: te avisamos por correo'); cargar(); }
-    catch (err) { Core.toast(err.message); } finally { $('bMail').disabled = false; }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'r'); Core.toast(err.message); } finally { $('bMail').disabled = false; }
   };
   $('bCopiarMonto').onclick = () => { if (!p) return; const m = p.a_pagar != null ? p.a_pagar : p.total; Core.copiar(Math.round(Number(m)), '📋 Monto copiado: ' + precio(m)); };
   $('fComp').onchange = async (e) => {
@@ -187,7 +187,7 @@
       if (!r.ok) throw new Error(r.error);
       Cuenta.sb.functions.invoke('enviar').catch(() => {});
       Core.toast('✅ Comprobante enviado'); cargar();
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'r'); Core.toast(err.message); }
   };
   $('bCancelar').onclick = async () => {
     if (!await Core.confirmar('¿Cancelar tu pedido?')) return;
@@ -197,12 +197,12 @@
       Cuenta.sb.functions.invoke('enviar').catch(() => {});
       Core.toast(r.devolucion === 'pendiente' ? 'Cancelado: la tienda te devolverá el pago' : r.devolucion === 'sin_devolucion' ? 'Cancelado fuera de plazo: sin devolución' : 'Pedido cancelado');
       cargar();
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'r'); Core.toast(err.message); }
   };
   $('calif').onclick = async (e) => {
     const b = e.target.closest('[data-n]'), n = b && b.dataset.n; if (!n) return;
     try { const r = await Cuenta.rpc('cfx_calificar', { p_ref: tk, p_estrellas: +n }); if (!r.ok) throw new Error(r.error); Core.toast('⭐ ¡Gracias!'); cargar(); if (r.google && window.CFX_RESENAS) window.CFX_RESENAS.pedir(r.google); }  // G205 c ⭐
-    catch (err) { Core.toast(err.message); }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'r'); Core.toast(err.message); }
   };
   // Vuelve de Mercado Pago: confirma el pago (reintenta unos segundos por si Mercado Pago tarda en informarlo).
   const q = new URLSearchParams(location.search);

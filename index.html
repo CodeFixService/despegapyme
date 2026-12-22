@@ -516,7 +516,7 @@ try {
       } else {
         entrar(await conMods(await Cuenta.signIn(email, pass)));
       }
-    } catch (err) { $('lErr').textContent = err.message; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); $('lErr').textContent = err.message; }
     finally { $('lBtn').disabled = false; }
   };
 
@@ -529,7 +529,7 @@ try {
       Core.toast('Contraseña actualizada');
       recuperando = false;
       entrar(await conMods(await Cuenta.refresh()));
-    } catch (err) { $('rErr').textContent = err.message; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); $('rErr').textContent = err.message; }
   };
 
   /* ---------- Inicio ---------- */
@@ -578,7 +578,7 @@ try {
 
   $('tBtn').onclick = async () => {
     if (!$('tAcepto').checked) { $('tErr').textContent = 'Marca la casilla para continuar'; return; }
-    try { const r = await Cuenta.rpc('accept_terms'); await Cuenta.rpc('cfx_legal_aceptar', { p_version: (window.CFX_LEGAL || {}).version || 2 }).catch(() => {}); entrar(r); } catch (err) { $('tErr').textContent = err.message; }
+    try { const r = await Cuenta.rpc('accept_terms'); await Cuenta.rpc('cfx_legal_aceptar', { p_version: (window.CFX_LEGAL || {}).version || 2 }).catch(() => {}); entrar(r); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); $('tErr').textContent = err.message; }
   };
 
   // La base debe estar al día con lo que pide la app (vive solo en version.json → bd; antes era un '5.2' fijo y el aviso salía siempre).
@@ -799,7 +799,7 @@ try {
   let hoyLink = '';
   async function cargarHoy(acc) {
     let h;
-    try { h = await Cuenta.rpc('hoy_negocio'); } catch (e) { $('hoyStats').innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
+    try { h = await Cuenta.rpc('hoy_negocio'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); $('hoyStats').innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
     const it = (t, v, u) => '<a class="card" href="' + u + '" style="text-decoration:none;color:inherit"><span class="muted">' + t + '</span><b>' + v + '</b></a>';
     $('hoyStats').innerHTML = it(IC('recibo') + 'Comprobantes por revisar', h.revisar, 'apps/pedidos/?f=revisar') + it(IC('caja') + 'Pedidos activos', h.activos, 'apps/pedidos/?f=activos') +
       it(IC('arena') + 'Esperando pago', h.pagando, 'apps/pedidos/?f=pagando') + it(IC('billete') + 'Por devolver', h.devolver, 'apps/pedidos/?f=devolver') +
@@ -958,7 +958,7 @@ try {
     for (let r = 0; r < n; r++) for (let j = 0; j < n; j++) if (q.isDark(r, j)) g.fillRect((j + m) * k, (r + m) * k, k, k);
     return c;
   }
-  const conQR = (f) => async () => { try { await Core.script('shared/vendor/qrcode.js'); f(); } catch (e) { Core.toast(e.message); } };  // B11: el QR se baja al usarlo
+  const conQR = (f) => async () => { try { await Core.script('shared/vendor/qrcode.js'); f(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); Core.toast(e.message); } };  // B11: el QR se baja al usarlo
   $('hoyQR').onclick = conQR(() => { compartida(); $('hoyQRimg').src = qrCanvas(hoyLink, 440).toDataURL(); $('hoyQRbox').classList.toggle('hidden'); });
   $('hoyQRdl').onclick = conQR(() => qrCanvas(hoyLink, 1000).toBlob((b) => Core.download('qr-mi-tienda.png', b)));
   $('hoyCompartir').onclick = async () => {
@@ -990,13 +990,13 @@ try {
         } catch (e) { if (e && e.name === 'AbortError') return; }
       }
       window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
-    } catch (err) { Core.toast(err.message); } finally { b.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); } finally { b.disabled = false; }
   };
 
   /* ---------- Links de pago del negocio (2 espacios, uno activo) ---------- */
   async function cargarLinks() {
     let l = [];
-    try { l = await Cuenta.rpc('mis_links_pago'); } catch (e) { $('linksBody').innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
+    try { l = await Cuenta.rpc('mis_links_pago'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); $('linksBody').innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
     $('linksBody').innerHTML = [1, 2].map((n) => {
       const x = l.find((y) => y.tipo === 'pedido' && y.slot === n) || {};
       return '<div class="slotpago' + (x.activo ? ' on' : '') + '" data-slot="' + n + '"><b>Espacio ' + n + (x.activo ? ' · ' + IC('ok', 'verde') + 'Activo' : '') + '</b>' +
@@ -1009,7 +1009,7 @@ try {
   /* ---------- ⚡ Mercado Pago automático (el token queda solo en el servidor) ---------- */
   async function cargarMp() {
     let m = {};
-    try { m = await Cuenta.rpc('mp_estado'); } catch (e) { $('mpBody').innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
+    try { m = await Cuenta.rpc('mp_estado'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); $('mpBody').innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
     $('mpBody').classList.toggle('on', !!m.activo);
     $('mpBody').innerHTML = '<b>' + IC('rayo') + 'Mercado Pago automático' + (m.conectado ? (m.activo ? ' · ' + IC('ok', 'verde') + 'Activo' : ' · ' + IC('pausa') + 'En pausa') : '') + '</b>' +
       '<p class="muted" style="margin:4px 0">Tu cliente paga con tarjeta o saldo en Mercado Pago y el pedido se aprueba <b>solo</b> (sin comprobante). La plata llega directo a tu cuenta.' +
@@ -1027,14 +1027,14 @@ try {
     try {
       await Cuenta.rpc('mp_guardar', a === 'quitar' ? { p_token: null, p_activo: null } : { p_token: $('mpTok').value, p_activo: $('mpOn') ? $('mpOn').checked : true });
       Core.toast(a === 'quitar' ? 'Mercado Pago desconectado' : '⚡ Mercado Pago guardado'); cargarMp();
-    } catch (err) { Core.toast(err.message); e.target.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); e.target.disabled = false; }
   };
   /* ---------- G107 💳 Webpay con el Flow de la tienda (núcleo pagos.js; las llaves quedan solo en el servidor) ---------- */
   function cargarFlow() { if (window.CFX_PAGOS && CFX_PAGOS.flowNegocio) CFX_PAGOS.flowNegocio($('flowBody'), { rpc: (n, a) => Cuenta.rpc(n, a), para: 'su pedido', btn: 'small', btnAlt: 'small alt' }); }
   /* ---------- 🧾 Boleta SII: manual (folio del portal del SII) o automática con OpenFactura (la API key queda solo en el servidor) ---------- */
   async function cargarBoleta() {
     let b = {};
-    try { b = await Cuenta.rpc('boleta_estado'); } catch (e) { $('boletaBody').innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
+    try { b = await Cuenta.rpc('boleta_estado'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); $('boletaBody').innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
     const of = b.modo === 'openfactura', v = (k) => Core.esc(b[k] || '');
     const campo = (id, t, k, ph, max) => '<label for="' + id + '">' + t + '</label><input id="' + id + '" maxlength="' + max + '" placeholder="' + ph + '" value="' + v(k) + '">';
     $('boletaBody').innerHTML = '<p class="muted" style="margin:0 0 6px">Entrega la boleta electrónica de cada pedido pagado: tu cliente la ve en su pedido y le llega un aviso.' +
@@ -1063,7 +1063,7 @@ try {
       await Cuenta.rpc('boleta_guardar', { p: a === 'quitar' ? null : { modo: document.querySelector('[name=bModo]:checked').value, rut: $('bRut').value, razon: $('bRazon').value,
         giro: $('bGiro').value, direccion: $('bDir').value, comuna: $('bComuna').value, apikey: $('bKey').value, auto: $('bAuto').checked, acteco: $('bActeco').value } });
       Core.toast(a === 'quitar' ? 'Boleta quitada' : '🧾 Datos de boleta guardados'); cargarBoleta();
-    } catch (err) { Core.toast(err.message); e.target.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); e.target.disabled = false; }
   };
   /* G30: 📋 Registro de ventas: pedidos pagados (servidor) + ventas de Caja de este equipo, cada una en formato boleta. */
   let REG = [];
@@ -1092,7 +1092,7 @@ try {
   let redes = null;
   let web = null; // 📊 medir anuncios y 🌐 dominio propio (módulos)
   async function cargarRedes() {
-    try { [redes, web] = await Promise.all([Cuenta.rpc('conexiones_estado'), Cuenta.rpc('mi_marca_web').catch(() => null)]); } catch (e) { $('redesBody').innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
+    try { [redes, web] = await Promise.all([Cuenta.rpc('conexiones_estado'), Cuenta.rpc('mi_marca_web').catch(() => null)]); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); $('redesBody').innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
     pintarRedes();
   }
   function pintarWeb() {
@@ -1212,7 +1212,7 @@ try {
         if (a !== 'medir') { domEstado = null; await conectarDominio(domAntes); }
         Core.toast(a === 'medir' ? '📊 Medición guardada' : a === 'dominio' ? '🌐 Dominio guardado: mira los pasos arriba' : 'Dominio quitado');
         pintarRedes();
-      } catch (err) { Core.toast(err.message); b.disabled = false; }
+      } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); b.disabled = false; }
       return;
     }
     if (a === 'quitar' && !await Core.confirmar('¿Quitar los avisos a tu sistema? Dejarán de llegar los pedidos a esa URL.')) return;
@@ -1227,7 +1227,7 @@ try {
       redes = await Cuenta.rpc(a === 'secreto' ? 'webhook_secreto_nuevo' : 'webhook_guardar', a === 'secreto' ? {} : { p_url: a === 'quitar' ? null : $('whUrl').value, p_activo: $('whOn').checked });
       Core.toast(a === 'quitar' ? 'Avisos quitados' : a === 'secreto' ? '🔄 Secreto nuevo listo' : '🔌 Guardado');
       pintarRedes();
-    } catch (err) { Core.toast(err.message); b.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); b.disabled = false; }
   };
   $('linksBody').onclick = async (e) => {
     const n = e.target.dataset.gl;
@@ -1235,7 +1235,7 @@ try {
     try {
       await Cuenta.rpc('set_link_pago', { p_tipo: 'pedido', p_slot: +n, p_titulo: $('lkT' + n).value, p_url: $('lkU' + n).value, p_precio: null, p_activo: $('lkA' + n).checked });
       Core.toast('💳 Link guardado'); cargarLinks();
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
 
   /* ---------- Equipo (Pro) ---------- */
@@ -1246,7 +1246,7 @@ try {
         [['vendedor', 'Vendedor'], ['bodega', 'Bodega'], ['admin', 'Admin']].map(([v, t]) => '<option value="' + v + '"' + ((x.rol || 'vendedor') === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>';
       $('eqL').innerHTML = l.length ? l.map((x) => '<li><div class="grow"><b>' + Core.esc(x.nombre) + '</b><div class="muted"><span class="correo" title="' + Core.esc(x.email) + '">' + Core.esc(x.email) + '</span></div></div>' +
         rol(x) + '<button class="small danger" data-q="' + x.id + '">Quitar</button></li>').join('') : '<li class="empty">Aún no agregas a nadie</li>';
-    } catch (e) { $('eqL').innerHTML = ''; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); $('eqL').innerHTML = ''; }
   }
   $('eqGen').onclick = () => { $('eqPass').value = Cuenta.claveAleatoria(); };
   $('eqCrear').onclick = async () => {
@@ -1256,22 +1256,22 @@ try {
     $('eqCrear').disabled = true;
     try {
       await Cuenta.crearUsuario(d);
-      if ($('eqRol').value !== 'vendedor') { try { await Cuenta.rpc('equipo_rol', { p_email: d.email, p_rol: $('eqRol').value }); } catch (e) { Core.toast('⚠️ Rol: ' + e.message); } }
+      if ($('eqRol').value !== 'vendedor') { try { await Cuenta.rpc('equipo_rol', { p_email: d.email, p_rol: $('eqRol').value }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); Core.toast('⚠️ Rol: ' + e.message); } }
       $('eqCred').textContent = Cuenta.mensajeAcceso(Object.assign({ tienda: Cuenta.account.empresa }, d));
       $('eqCred').classList.remove('hidden');
       $('eqNom').value = ''; $('eqMail').value = ''; $('eqPass').value = '';
       Core.toast('✅ Agregado al equipo'); cargarEquipo();
-    } catch (err) { Core.toast(err.message); } finally { $('eqCrear').disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); } finally { $('eqCrear').disabled = false; }
   };
   $('eqL').onchange = async (e) => {
     const s = e.target.closest('[data-rol]');
     if (!s) return;
-    try { await Cuenta.rpc('equipo_rol', { p_email: s.dataset.rol, p_rol: s.value }); Core.toast('✅ Rol cambiado'); } catch (err) { Core.toast(err.message); cargarEquipo(); }
+    try { await Cuenta.rpc('equipo_rol', { p_email: s.dataset.rol, p_rol: s.value }); Core.toast('✅ Rol cambiado'); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); cargarEquipo(); }
   };
   $('eqL').onclick = async (e) => {
     const id = e.target.dataset.q;
     if (!id || !await Core.confirmar('¿Quitar a esta persona de tu equipo? Se borra su cuenta.')) return;
-    try { await Cuenta.rpc('quitar_equipo', { p_id: id }); Core.toast('Quitado del equipo'); cargarEquipo(); } catch (err) { Core.toast(err.message); }
+    try { await Cuenta.rpc('quitar_equipo', { p_id: id }); Core.toast('Quitado del equipo'); cargarEquipo(); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
 
   /* ---------- Mi plan: pagar con el módulo común (núcleo: pagos.js) ---------- */
@@ -1303,7 +1303,7 @@ try {
       $('tDescPrem').value = t.desc_premium ? t.desc_premium : '';
       $('tRubro').value = t.rubro || '';
       CodeFixVitrina.editor($('tPerfil'), t.perfil, { politicas: true, rpc: (f, x) => Cuenta.rpc(f, x) }); $('tPerfil').dataset.listo = '1';  // G141 a: 🔗 Tus redes
-    } catch (e) { /* sin red */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); /* sin red */ }
     cargarCorreo();
   }
   // G42f ✉️ Correo propio: la clave nunca vuelve a la pantalla (solo "listo" y el correo tapado).
@@ -1314,18 +1314,18 @@ try {
       $('bCorreoX').classList.toggle('hidden', !c.configurado);
       if (c.nombre) $('coN').value = c.nombre;
       $('coU').placeholder = c.configurado ? c.usuario : 'tutienda@gmail.com';
-    } catch (e) { /* base antigua o sin red */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); /* base antigua o sin red */ }
   }
   $('bCorreo').onclick = async () => {
     try {
       const r = await Cuenta.rpc('mi_correo_guardar', { p_usuario: $('coU').value, p_clave: $('coP').value, p_nombre: $('coN').value });
       if (!r.ok) return Core.toast('⚠️ ' + r.error);
       $('coP').value = ''; $('coU').value = ''; Core.toast('✉️ Correo guardado: ' + r.usuario); cargarCorreo();
-    } catch (e) { Core.toast('⚠️ ' + e.message); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); Core.toast('⚠️ ' + e.message); }
   };
   $('bCorreoX').onclick = async () => {
     if (!await Core.confirmar('¿Quitar tu correo? Tus clientes dejarán de recibir correos (las notificaciones siguen).')) return;
-    try { await Cuenta.rpc('mi_correo_quitar'); Core.toast('Correo quitado'); cargarCorreo(); } catch (e) { Core.toast('⚠️ ' + e.message); }
+    try { await Cuenta.rpc('mi_correo_quitar'); Core.toast('Correo quitado'); cargarCorreo(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); Core.toast('⚠️ ' + e.message); }
   };
   $('tRubro').innerHTML += Core.RUBROS.map(([, n]) => '<option value="' + Core.esc(n) + '">' + Core.esc(n) + '</option>').join('');
   $('tVac').onchange = () => {
@@ -1349,7 +1349,7 @@ try {
       pintar(await Cuenta.rpc('set_mi_tienda', { p_datos_pago: $('tPago').value, p_horario: $('tHorario').value,
         p_abierto: $('tAbierto').checked, p_sellos_meta: SELLOS[0], p_sellos_premio: SELLOS[1] }));
       Core.toast('✅ Mi tienda guardada');
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
   $('bAjustes').onclick = () => { location.hash = 'ajustes'; };
   $('bVolver').onclick = (e) => { e.preventDefault(); history.replaceState(null, '', location.pathname + location.search); irAVista(); };
@@ -1388,11 +1388,11 @@ try {
     const f = e.target.files[0];
     if (!f) return;
     try { pintar(await Cuenta.rpc('set_mi_logo', { p_logo: await Core.logoChico(f) })); Core.toast('✅ Logo guardado'); }
-    catch (err) { Core.toast(err.message); }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
     e.target.value = '';
   };
   $('bQuitarLogo').onclick = async () => {
-    try { pintar(await Cuenta.rpc('set_mi_logo', { p_logo: null })); Core.toast('Logo quitado'); } catch (err) { Core.toast(err.message); }
+    try { pintar(await Cuenta.rpc('set_mi_logo', { p_logo: null })); Core.toast('Logo quitado'); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
 
   async function contarPedidos() {
@@ -1400,14 +1400,14 @@ try {
       const l = await Cuenta.rpc('pedidos_tienda', { p_estado: 'activos' });
       const b = $('badgePed');
       if (b) { b.textContent = l.length; b.classList.toggle('hidden', !l.length); }
-    } catch (e) { /* sin red */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); /* sin red */ }
   }
   // Empresas: el color también queda en el servidor para que sus clientes vean la tienda con su marca.
   async function colorTienda(c, callado) {
     const a = Cuenta.account;
     if (!a || a.role === 'client') return;
     try { await Cuenta.rpc('set_mi_color', { p_color: c }); }
-    catch (err) { if (!callado) Core.toast('🎨 Tu app queda con este color. ' + err.message); }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); if (!callado) Core.toast('🎨 Tu app queda con este color. ' + err.message); }
   }
 
   /* ---------- Avisos (con "visto") ---------- */
@@ -1421,7 +1421,7 @@ try {
       Object.assign(Cuenta.account, { avisos_limpios_at: t || new Date().toISOString() });
       try { localStorage.setItem('cfx:cuenta', JSON.stringify(Cuenta.account)); } catch (e) { /* sin espacio */ }
       Core.toast('🧹 Avisos limpios'); cargarInbox();
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
   let ultimoAviso = null;
   async function cargarInbox() {
@@ -1441,7 +1441,7 @@ try {
           : /^(apps\/[a-z]+\/|\.\/)/.test(n.url || '') ? '<div class="btns"><a class="btn small alt" href="' + Core.esc(n.url) + '">Abrir</a></div>' : '') +
         '</div></div><button class="alt small" data-ocultar="' + n.id + '" aria-label="Borrar aviso" style="flex:none;padding:2px 9px">' + IC('cerrar', 'solo') + '</button></li>'
       ).join('') : '<li class="empty">Sin avisos por ahora</li>';
-    } catch (e) { $('inbox').innerHTML = '<li class="empty">Sin conexión</li>'; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); $('inbox').innerHTML = '<li class="empty">Sin conexión</li>'; }
   }
   $('inbox').onclick = (e) => {
     const x = e.target.closest('[data-ocultar]');
@@ -1461,7 +1461,7 @@ try {
       const n = l.filter((o) => !o.leido && !o.bloqueada).length;
       const b = $('badgeOf');
       if (b) { b.textContent = n; b.classList.toggle('hidden', !n); }
-    } catch (e) { /* sin red */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); /* sin red */ }
   }
 
   async function contarMensajes() {
@@ -1469,14 +1469,14 @@ try {
       const n = await Cuenta.rpc('cfx_msg_sin_leer');
       const b = $('badgeMsg');
       if (b) { b.textContent = n; b.classList.toggle('hidden', !n); }
-    } catch (e) { /* sin red */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); /* sin red */ }
   }
 
   /* ---------- Pro / Premium ---------- */
   $('kBtn').onclick = async () => {
     $('kErr').textContent = '';
     try { pintar(await Cuenta.redeem($('kKey').value)); Core.toast('🎉 ¡Activado!'); }
-    catch (err) { $('kErr').textContent = err.message; }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); $('kErr').textContent = err.message; }
   };
 
   /* ---------- Notificaciones ---------- */
@@ -1491,19 +1491,19 @@ try {
   }
   $('bPush').onclick = async () => {
     try { await Cuenta.enablePush(); Core.toast('✅ Notificaciones activadas en este celular'); revisarPush(); }
-    catch (err) { Core.toast(err.message); }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
 
   /* ---------- Cuenta ---------- */
   $('eMute').onchange = async (e) => {
     try { pintar(await Cuenta.rpc('set_mute_offers', { p_mute: e.target.checked })); Core.toast(e.target.checked ? 'Ofertas silenciadas' : 'Ofertas activadas'); cargarInbox(); }
-    catch (err) { Core.toast(err.message); }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
   $('bSalir').onclick = async () => { await Cuenta.signOut(); location.replace('./'); };
   $('bVerif').onclick = () => CFX_VERIFICAR.abrir({ rpc: (f, a) => Cuenta.rpc(f, a) });
   $('bRespaldo').onclick = async () => {
     try { CFX_RESPALDO.excel('respaldo-' + (Cuenta.account.empresa || 'tienda'), await Cuenta.rpc('mi_respaldo')); Core.toast('Respaldo descargado'); }
-    catch (err) { Core.toast(err.message); }
+    catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
   $('bEliminar').onclick = async () => {
     if ($('delConfirm').value.trim().toUpperCase() !== 'ELIMINAR') return Core.toast('Escribe ELIMINAR para confirmar');
@@ -1514,7 +1514,7 @@ try {
       try { Object.keys(localStorage).filter((k) => uid && k.includes(uid)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* nada */ }
       Core.toast('Tu cuenta fue eliminada');
       setTimeout(() => location.replace('./'), 1200);
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
 
   Cuenta.refresh().then(conMods).then(entrar).catch(() => entrar(Cuenta.account));

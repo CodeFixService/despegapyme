@@ -91,11 +91,11 @@
     $('miCodigo').textContent = c;
     $('bWsp').href = 'https://wa.me/?text=' + encodeURIComponent('Agrégame como contacto en la app de ' + (yo.negocio || 'mi tienda') + ' (CodeFix). Mi código es: ' + c);
   }
-  try { pintarCodigo(await Cuenta.rpc('mi_codigo')); } catch (e) { $('miCodigo').innerHTML = IC('alerta', 'ambar') + Core.esc(e.message); }
+  try { pintarCodigo(await Cuenta.rpc('mi_codigo')); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'contactos'); $('miCodigo').innerHTML = IC('alerta', 'ambar') + Core.esc(e.message); }
   $('bCopiar').onclick = () => navigator.clipboard.writeText(codigo).then(() => Core.toast('📋 Código copiado'));
   $('bCambiar').onclick = async () => {
     if (!await Core.confirmar('¿Cambiar tu código? El anterior deja de servir (tus contactos actuales se mantienen).')) return;
-    try { pintarCodigo(await Cuenta.rpc('cambiar_codigo')); Core.toast('Código nuevo listo'); } catch (e) { Core.toast(e.message); }
+    try { pintarCodigo(await Cuenta.rpc('cambiar_codigo')); Core.toast('Código nuevo listo'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'contactos'); Core.toast(e.message); }
   };
 
   $('bEnviar').onclick = async () => {
@@ -109,13 +109,13 @@
       $('cod').value = '';
       Core.toast('✅ Solicitud enviada a ' + r.nombre);
       cargar();
-    } catch (e) { Core.toast(e.message); } finally { $('bEnviar').disabled = false; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'contactos'); Core.toast(e.message); } finally { $('bEnviar').disabled = false; }
   };
 
   const inicial = (n) => Core.esc((n || '?').trim().charAt(0).toUpperCase());
   async function cargar() {
     let l = [];
-    try { l = await Cuenta.rpc('mis_conexiones'); } catch (e) { $('contactos').innerHTML = '<li class="empty">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</li>'; return; }
+    try { l = await Cuenta.rpc('mis_conexiones'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'contactos'); $('contactos').innerHTML = '<li class="empty">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</li>'; return; }
     const recibidas = l.filter((c) => c.estado === 'pendiente' && !c.enviada);
     const enviadas = l.filter((c) => c.estado === 'pendiente' && c.enviada);
     const aceptadas = l.filter((c) => c.estado === 'aceptada');
@@ -152,7 +152,7 @@
         Core.toast(b.dataset.a === 'si' ? '✅ Ahora son contactos: ya pueden chatear' : 'Solicitud rechazada');
       }
       cargar();
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'contactos'); Core.toast(err.message); }
   };
   cargar();
 })();

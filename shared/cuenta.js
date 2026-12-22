@@ -149,7 +149,7 @@
     colores: () => T().colores, libre: true, color: () => T().get(account.id), probarColor: (c) => T().aplicar(c),
     guardarColor: async (c) => {
       T().set(account.id, c);
-      if (account.role !== 'client') try { await rpc('set_mi_color', { p_color: c }); } catch (err) { throw new Error('🎨 Tu app queda con este color. ' + err.message); }
+      if (account.role !== 'client') try { await rpc('set_mi_color', { p_color: c }); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'cuenta'); throw new Error('🎨 Tu app queda con este color. ' + err.message); }
     },
     clave: (n) => setPassword(n),
     eliminarTexto: 'Se borran tu cuenta, tus mensajes y tus datos del servidor. No se puede deshacer.',
@@ -455,13 +455,13 @@
       // G156: el número rojo va en Chat (cliente) y Pedidos; NO en Más/Ajustes (los avisos están en la 🔔).
       document.querySelectorAll('nav.tabs.abajo [data-k=chat] .badge').forEach((b) => { b.textContent = m || ''; b.hidden = !m; });
       document.querySelectorAll('nav.tabs.abajo [data-k=mas] .badge').forEach((b) => { b.textContent = ''; b.hidden = true; });
-    } catch (e) { /* sin red */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cuenta'); /* sin red */ }
     if (account.role !== 'client') {
       try {
         const { data } = await sb.rpc('hoy_negocio');
         const p = data ? data.revisar + data.activos : 0;
         document.querySelectorAll('nav.tabs.abajo [data-k=pedidos] .badge').forEach((b) => { b.textContent = p || ''; b.hidden = !p; });
-      } catch (e) { /* base anterior */ }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cuenta'); /* base anterior */ }
     }
   }
   setInterval(() => { if (!document.hidden && document.querySelector('nav.tabs.abajo')) contar(); }, 60000);
@@ -495,7 +495,7 @@
       bs[bs.length - 1].onclick = () => d.remove();
       if (!negado) bs[0].onclick = async () => {
         try { await enablePush(); d.remove(); if (global.Core) global.Core.toast('✅ Notificaciones activadas'); }
-        catch (e) { if (global.Core) global.Core.toast(e.message); }
+        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cuenta'); if (global.Core) global.Core.toast(e.message); }
       };
       document.body.appendChild(d);
     } catch (e) { /* sin soporte */ }

@@ -249,7 +249,7 @@
   const fallos = {};
   async function traer(fn, args, key, vacioDef) {
     try { const d = await Cuenta.rpc(fn, args); db.set(key, d); delete fallos[key]; return d == null ? vacioDef : d; }
-    catch (e) { fallos[key] = e.message; return db.get(key, vacioDef); }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'catalogo'); fallos[key] = e.message; return db.get(key, vacioDef); }
   }
   const vacio = (key, txt) => fallos[key] ? IC('alerta', 'ambar') + 'No se pudo cargar (' + Core.esc(fallos[key]) + '). Revisa tu conexión e intenta de nuevo.' : txt;
   let items = await traer('catalog_of', { p_negocio: negocio }, 'catalogo', []);
@@ -352,7 +352,7 @@
         x.imagen = im.imagen;
         if (cache) cache.put(clave(x), new Response(im.imagen)).catch(() => {});
       }
-    } catch (e) { /* sin red: quedan sin imagen */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'catalogo'); /* sin red: quedan sin imagen */ }
   }
   async function cargarOfertas() {
     const origen = 'tienda';
@@ -498,7 +498,7 @@
       avisos = quiero ? avisos.concat(clave) : avisos.filter((x) => x !== clave);
       Core.toast(quiero ? '🔔 Te avisaremos apenas vuelva a haber' : 'Aviso quitado');
       pintar();
-    } catch (err) { Core.toast(err.message); b.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'catalogo'); Core.toast(err.message); b.disabled = false; }
   }
 
   /* ---------- 📷 Fotos de productos: se guardan en el celular y solo se bajan las nuevas o cambiadas ---------- */
@@ -520,7 +520,7 @@
         const l = await Cuenta.rpc('fotos_productos', { p_negocio: negocio, p_claves: faltan.slice(i, i + 30).map((x) => x.clave) });
         l.forEach((f) => { fotos[f.clave] = f.foto; if (cache) cache.put(clave(f), new Response(f.foto)).catch(() => {}); });
         pintar();
-      } catch (e) { break; } // sin red: quedan sin foto
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'catalogo'); break; } // sin red: quedan sin foto
     }
   }
 
@@ -632,13 +632,13 @@
       const pct = await Cuenta.rpc('cfx_desc_validar', { p_negocio: negocio, p_codigo: c });
       cupon = { codigo: c, pct };
       $('cuponTxt').innerHTML = IC('ok', 'verde') + 'Cupón aplicado: ' + Core.esc(pct) + '% de descuento';
-    } catch (err) {
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'catalogo');
       // G96 🎁 o una gift card de la tienda: su saldo se descuenta del total (lo calcula el servidor).
       try {
         const g = await Cuenta.rpc('giftcard_saldo', { p_negocio: negocio, p_codigo: c });
         cupon = { codigo: g.codigo, pct: 0, gift: +g.saldo };
         $('cuponTxt').innerHTML = IC('regalo') + 'Gift card con ' + precio(g.saldo) + ' de saldo: se descuenta del total';
-      } catch (e2) { cupon = null; $('cuponTxt').innerHTML = IC('no', 'rojo') + Core.esc(err.message); }
+      } catch (e2) { window.CFX_ERRORES && CFX_ERRORES.falla(e2, 'catalogo'); cupon = null; $('cuponTxt').innerHTML = IC('no', 'rojo') + Core.esc(err.message); }
     }
     pintarCarro();
   };
@@ -657,8 +657,8 @@
     if (!lineasCarro().length) return;
     if (entrega === 'despacho' && !$('dir').value.trim()) { $('dir').focus(); return Core.toast('Escribe la dirección de despacho'); }
     let dirFinal = $('dir').value;
-    if (entrega === 'despacho') { try { dirFinal = Despacho.direccion($('dir').value); } catch (e) { return Core.toast(e.message); } }
-    let fac = null; try { fac = Core.facturaLeer($('facWrap')); } catch (e) { return Core.toast(e.message); }
+    if (entrega === 'despacho') { try { dirFinal = Despacho.direccion($('dir').value); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'catalogo'); return Core.toast(e.message); } }
+    let fac = null; try { fac = Core.facturaLeer($('facWrap')); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'catalogo'); return Core.toast(e.message); }
     const btn = porWsp ? $('bWspPed') : $('bEnviarPed');
     btn.disabled = true;
     try {
@@ -667,7 +667,7 @@
         p_direccion: dirFinal, p_nota: $('nota').value, p_cupon: cupon ? cupon.codigo : null, p_cobro: cobroSel
       });
       if (!r.ok) throw new Error(r.error);
-      if (fac) { FAC_MEM.set('fac', fac); try { const g = await Cuenta.rpc('pedido_factura_guardar', { p_ref: r.token || r.id, p: fac }); if (!g.ok) throw new Error(g.error); } catch (e) { Core.toast('🧾 Factura: ' + e.message); } }
+      if (fac) { FAC_MEM.set('fac', fac); try { const g = await Cuenta.rpc('pedido_factura_guardar', { p_ref: r.token || r.id, p: fac }); if (!g.ok) throw new Error(g.error); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'catalogo'); Core.toast('🧾 Factura: ' + e.message); } }
       if (porWsp) window.open('https://wa.me/' + wspTienda + '?text=' + encodeURIComponent(textoPedido(r)), '_blank');
       Cuenta.sb.functions.invoke('enviar').catch(() => {}); // aviso push inmediato a la tienda
       carro = []; carroEnviado = '[]'; $('nota').value = ''; $('cupon').value = ''; cupon = null; $('cuponTxt').textContent = '';
@@ -678,12 +678,12 @@
       // G139: pagar antes → con UN medio en línea (⚡ MP o 💳 Webpay) va directo a pagar; con los dos, elige abajo.
       const md = r.estado === 'pagando' && r.link && r.link.mp ? (r.link.medios || { mp: true }) : null;
       if (md && !porWsp && r.token && (!!md.mp !== !!md.flow)) {
-        const x = await Cuenta.rpc('mp_pagar', { p_ref: r.id, p_volver: Core.rootUrl() + 'r/?t=' + r.token, ...(md.flow ? { p_medio: 'flow' } : {}) }).catch((e) => ({ ok: false, error: e.message }));
+        const x = await Cuenta.rpc('mp_pagar', { p_ref: r.id, p_volver: Core.rootUrl() + 'r/?t=' + r.token, ...(md.flow ? { p_medio: 'flow' } : {}) }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'catalogo'); return { ok: false, error: e.message }; });
         if (x && x.ok && x.url) { location.href = x.url; return; }
         Core.toast((x && x.error) || 'No se pudo abrir el pago: usa el botón de tu pedido');
       }
       if (tienda.datos_pago) $('cPago').scrollIntoView({ behavior: 'smooth' });
-    } catch (err) { Core.toast(err.message); } finally { btn.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'catalogo'); Core.toast(err.message); } finally { btn.disabled = false; }
   }
   $('bEnviarPed').onclick = () => enviarPedido(false);
   $('bWspPed').onclick = () => enviarPedido(true);
@@ -769,7 +769,7 @@
       if (!r.ok) throw new Error(r.error);
       Cuenta.sb.functions.invoke('enviar').catch(() => {});
       Core.toast('✅ Comprobante enviado: la tienda lo revisa y te avisa'); cargarPedidos();
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'catalogo'); Core.toast(err.message); }
   };
   $('pedidos').addEventListener('click', async (e) => {
     const b = e.target.closest('button');
@@ -802,7 +802,7 @@
       }
       Cuenta.sb.functions.invoke('enviar').catch(() => {});
       if (b.dataset.can || b.dataset.cal) cargarPedidos();
-    } catch (err) { Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'catalogo'); Core.toast(err.message); }
   });
   $('pedidos').onclick = (e) => {
     const bd = e.target.closest('[data-det]'), det = bd ? bd.dataset.det : undefined;

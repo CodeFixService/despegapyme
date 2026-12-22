@@ -245,7 +245,7 @@
         const l = await Cuenta.rpc('fotos_publicas', { p_slug: slug, p_claves: faltan.slice(n, n + 30) });
         l.forEach((f) => { fotos[f.clave] = f.foto; if (cache) cache.put(k(f.clave, f.v), new Response(f.foto)).catch(() => {}); });
         pintar();
-      } catch (e) { break; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 't'); break; }
     }
     if (con.some((i) => !fotos[i.clave])) { sinFotos = true; pintar(); }
   }
@@ -355,8 +355,8 @@
     let dirFinal = $('dir').value;
     const correo = $('mail').value.trim();
     if (correo && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(correo)) { $('mail').focus(); return Core.toast('✉️ Revisa tu correo (o déjalo vacío)'); }
-    if (entrega === 'despacho') { try { dirFinal = Despacho.direccion($('dir').value); } catch (e) { return Core.toast(e.message); } }
-    let fac = null; try { fac = Core.facturaLeer($('facWrap')); } catch (e) { return Core.toast(e.message); }
+    if (entrega === 'despacho') { try { dirFinal = Despacho.direccion($('dir').value); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 't'); return Core.toast(e.message); } }
+    let fac = null; try { fac = Core.facturaLeer($('facWrap')); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 't'); return Core.toast(e.message); }
     $('bPedir').disabled = true;
     try {
       const r = await Cuenta.rpc('crear_pedido_invitado', { p_slug: slug, p_nombre: $('nom').value, p_tel: $('tel').value,
@@ -376,7 +376,7 @@
         if (x && x.ok && x.url) { location.href = x.url; return; }
       }
       location.href = '../r/?t=' + r.token + '&nuevo=1';
-    } catch (err) { Core.toast(err.message); } finally { $('bPedir').disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 't'); Core.toast(err.message); } finally { $('bPedir').disabled = false; }
   };
 
   /* ---------- 🔔 Recibir ofertas sin cuenta (tiendas Pro; antes era la página "suscribirse") ---------- */
@@ -395,7 +395,7 @@
       if (!r.ok) throw new Error(r.error);
       $('cAvisos').innerHTML = '<h2>' + IC('ok', 'verde') + '¡Listo!</h2><p class="muted" style="margin:0">' + (sub ? 'Te avisaremos con una notificación' : 'Te escribiremos') +
         (sub && email ? ' y por correo' : '') + ' cuando haya ofertas de ' + Core.esc(t.empresa) + '.</p>';
-    } catch (err) { Core.toast(err.message); } finally { const b = $('bAvisos'); if (b) b.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 't'); Core.toast(err.message); } finally { const b = $('bAvisos'); if (b) b.disabled = false; }
   };
 
   /* ---------- Crear cuenta desde la tienda ---------- */
@@ -411,7 +411,7 @@
       await Cuenta.signIn(d.email, d.password);
       try { await Cuenta.rpc('accept_terms'); await Cuenta.rpc('cfx_legal_aceptar', { p_version: (window.CFX_LEGAL || {}).version || 2 }).catch(() => {}); } catch (e) { /* lo pide al entrar */ }
       location.replace('../apps/catalogo/');
-    } catch (err) { Core.toast(err.message); } finally { $('bCrear').disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 't'); Core.toast(err.message); } finally { $('bCrear').disabled = false; }
   };
   pintarCarro();
 })();
