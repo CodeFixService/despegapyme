@@ -5452,7 +5452,7 @@ end $$;
 --  VERSIÓN 5.26 · 🛡️ Seguridad (núcleo 2.44): anon sin funciones de admin, buckets con límite y Turnstile en compras sin cuenta.
 -- =====================================================================
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '6.31'::text $$;
+language sql immutable as $$ select '6.32'::text $$;
 
 -- =====================================================================
 --  VERSIÓN 5.28 · ✅ Qué hacer hoy: el inicio del negocio arma su lista de tareas del día.
@@ -8531,7 +8531,7 @@ grant execute on function public.cfx_es_socio(), public.cfx_socios_lista(), publ
 --   Nada se borra solo: las vacías se borran con un toque; las que tienen datos piden descargar el respaldo y escribir "sí".
 --   cfx_tablas() = las tablas que crea este archivo (la revisa pruebas/inventario.py --verificar).
 -- ---------------------------------------------------------------------
-create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['public.actividad_dia', 'public.app_secrets', 'public.app_settings', 'public.avisos_stock', 'public.bodegas', 'public.boleta_cuentas', 'public.boletas_caja', 'public.caja_registros', 'public.calificaciones', 'public.catalog_items', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_notas', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.chx_comunas', 'public.chx_tarifas', 'public.conexiones', 'public.courier_cuentas', 'public.courier_envios', 'public.cupones', 'public.giftcard_usos', 'public.giftcards', 'public.links_pago', 'public.ml_cuentas', 'public.ml_estados', 'public.ml_ventas', 'public.ml_vinculos', 'public.mp_cuentas', 'public.negocio_correo', 'public.notification_reads', 'public.notifications', 'public.pedidos', 'public.planes', 'public.profiles', 'public.proveedores', 'public.publicacion_vistas', 'public.publicaciones', 'public.push_subscriptions', 'public.requests', 'public.sellos', 'public.stock_bodega', 'public.subscribers', 'public.suscripciones', 'public.textos', 'public.user_invites', 'public.variantes', 'public.webhook_envios', 'public.webhooks'] $$;
+create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['public.actividad_dia', 'public.app_secrets', 'public.app_settings', 'public.avisos_stock', 'public.bodegas', 'public.boleta_cuentas', 'public.boletas_caja', 'public.caja_bajas', 'public.caja_registros', 'public.calificaciones', 'public.catalog_items', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_notas', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.chx_comunas', 'public.chx_tarifas', 'public.conexiones', 'public.courier_cuentas', 'public.courier_envios', 'public.cupones', 'public.giftcard_usos', 'public.giftcards', 'public.links_pago', 'public.ml_cuentas', 'public.ml_estados', 'public.ml_ventas', 'public.ml_vinculos', 'public.mp_cuentas', 'public.negocio_correo', 'public.notification_reads', 'public.notifications', 'public.pedidos', 'public.planes', 'public.profiles', 'public.proveedores', 'public.publicacion_vistas', 'public.publicaciones', 'public.push_subscriptions', 'public.requests', 'public.sellos', 'public.stock_bodega', 'public.subscribers', 'public.suscripciones', 'public.textos', 'public.user_invites', 'public.variantes', 'public.webhook_envios', 'public.webhooks'] $$;
 create or replace function public.cfx_inventario() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r record; n bigint; out jsonb := '[]'::jsonb;
@@ -19088,9 +19088,16 @@ begin
 end $$;
 
 -- Venta en la Caja: igual que antes; si la línea trae "bodega" (Caja de una sucursal), también baja ahí.
+-- G220: lo que de verdad bajó con cada venta de la Caja (la línea trae "venta" = su id), para devolver justo eso al anularla.
+create table if not exists public.caja_bajas (
+  id bigserial primary key, owner_id uuid not null references public.profiles (id) on delete cascade, uid uuid not null, venta text not null, clave text not null, opcion text,
+  cn int not null default 0, cv int not null default 0, bodega uuid, cb int not null default 0, creado timestamptz not null default now());
+create index if not exists caja_bajas_venta on public.caja_bajas (owner_id, venta);
+alter table public.caja_bajas enable row level security;
+revoke all on public.caja_bajas from anon, authenticated;
 create or replace function public.caja_descontar(p_items jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
-declare n uuid := public.negocio_de(auth.uid()); it jsonb; c int; bg uuid; mod boolean;
+declare n uuid := public.negocio_de(auth.uid()); it jsonb; c int; bg uuid; mod boolean; bn int; bv int; bb int; op text; vt text;
 begin
   if n is null or not public.equipo_puede('caja') then raise exception 'Sin permiso para vender en la Caja'; end if;
   if jsonb_typeof(coalesce(p_items, '[]'::jsonb)) <> 'array' or jsonb_array_length(coalesce(p_items, '[]'::jsonb)) > 500 then raise exception 'Lista no válida'; end if;
@@ -19098,19 +19105,46 @@ begin
   for it in select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) loop
     c := least(greatest(coalesce((it ->> 'cant')::int, 0), 0), 999);
     continue when c = 0;
+    bn := null; bv := null; bb := null; op := nullif(trim(coalesce(it ->> 'opcion', '')), ''); vt := left(nullif(trim(coalesce(it ->> 'venta', '')), ''), 64);
+    select least(stock, c) into bn from public.catalog_items where owner_id = n and client_key = it ->> 'clave' and stock is not null for update;
     update public.catalog_items set stock = greatest(0, stock - c)
     where owner_id = n and client_key = it ->> 'clave' and stock is not null;
-    if nullif(trim(coalesce(it ->> 'opcion', '')), '') is not null then
+    if op is not null then
+      select least(stock, c) into bv from public.variantes where owner_id = n and clave = it ->> 'clave' and lower(nombre) = lower(op) and stock is not null for update;
       update public.variantes set stock = greatest(0, stock - c)
-      where owner_id = n and clave = it ->> 'clave' and lower(nombre) = lower(trim(it ->> 'opcion')) and stock is not null;
+      where owner_id = n and clave = it ->> 'clave' and lower(nombre) = lower(op) and stock is not null;
     end if;
     bg := case when mod and coalesce(it ->> 'bodega', '') ~ '^[0-9a-f-]{36}$' then (it ->> 'bodega')::uuid end;
     if bg is not null then
+      select least(s.cant, c) into bb from public.stock_bodega s join public.bodegas b on b.id = s.bodega_id
+      where s.bodega_id = bg and s.clave = it ->> 'clave' and b.negocio_id = n and not b.principal for update of s;
       update public.stock_bodega s set cant = greatest(0, s.cant - c) from public.bodegas b
       where s.bodega_id = bg and s.clave = it ->> 'clave' and b.id = s.bodega_id and b.negocio_id = n and not b.principal;
     end if;
+    if vt is not null and coalesce(bn, 0) + coalesce(bv, 0) + coalesce(bb, 0) > 0 then
+      insert into public.caja_bajas (owner_id, uid, venta, clave, opcion, cn, cv, bodega, cb)
+      values (n, auth.uid(), vt, it ->> 'clave', op, greatest(coalesce(bn, 0), 0), greatest(coalesce(bv, 0), 0), case when bb > 0 then bg end, greatest(coalesce(bb, 0), 0));
+    end if;
   end loop;
+  delete from public.caja_bajas where owner_id = n and creado < now() - interval '400 days';
 end $$;
+-- Anular una venta: vuelve al stock exactamente lo que esa venta bajó (también en su sucursal). Quién: el dueño o quien la hizo.
+-- Repetirlo no devuelve dos veces. n = cuántas líneas volvieron (0 = venta de antes de G220 o sin stock).
+create or replace function public.caja_devolver(p_venta text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare n uuid := public.negocio_de(auth.uid()); r record; k int := 0;
+begin
+  if n is null or not public.equipo_puede('caja') then raise exception 'Sin permiso para vender en la Caja'; end if;
+  for r in delete from public.caja_bajas where owner_id = n and venta = p_venta and (uid = auth.uid() or n = auth.uid()) returning * loop
+    k := k + 1;
+    if r.cn > 0 then update public.catalog_items set stock = least(1000000, coalesce(stock, 0) + r.cn), updated_at = now() where owner_id = n and client_key = r.clave; end if;
+    if r.cv > 0 then update public.variantes set stock = least(1000000, coalesce(stock, 0) + r.cv) where owner_id = n and clave = r.clave and lower(nombre) = lower(r.opcion); end if;
+    if r.cb > 0 then update public.stock_bodega set cant = cant + r.cb where bodega_id = r.bodega and negocio_id = n and clave = r.clave; end if;
+  end loop;
+  return jsonb_build_object('ok', true, 'n', k);
+end $$;
+revoke all on function public.caja_devolver(text) from public, anon;
+grant execute on function public.caja_devolver(text) to authenticated;
 
 -- 📣 Promos (núcleo): los clientes de Despega son de UNA tienda (profiles.negocio_id).
 create or replace function public.cfx_promo_negocios_app(u uuid) returns jsonb

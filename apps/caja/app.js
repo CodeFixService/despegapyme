@@ -112,6 +112,48 @@
     }
     try { await Cuenta.rpc('caja_descontar', { p_items: pendStock }); pendStock = []; db.set('stockPend', []); } catch (e) { /* sin red: se envía después */ }
   }
+  // G220: cada línea de la venta guarda lo que DE VERDAD bajó (vendiste 5 y quedaban 3 → 3) y el servidor lo anota con el id de la venta.
+  function bajarStock(venta) {
+    venta.items.forEach((l) => {
+      const p = productos.find((x) => x.id === l.id); if (!p) return;
+      const v = l.opcion && varDe(p, l.opcion), d = { n: 0, v: 0 };
+      if (p.stock !== '' && p.stock != null) { d.n = Math.min(+p.stock, l.cant); p.stock = Math.max(0, p.stock - l.cant); }
+      if (v && v.stock != null) { d.v = Math.min(+v.stock, l.cant); v.stock = Math.max(0, v.stock - l.cant); }
+      if (d.n > 0 || d.v > 0) l.bajo = d; else delete l.bajo;
+      if (p.publicado) for (let q = l.cant; q > 0; q -= 999) pendStock.push(Object.assign({ clave: p.id, cant: Math.min(q, 999), venta: venta.id }, l.opcion ? { opcion: l.opcion } : {}, sucursal ? { bodega: sucursal } : {}));  // el servidor descuenta hasta 999 por línea
+    });
+  }
+  // Anular: primero vuelve el stock y recién después se borra la venta (si algo falla, no se borra y se puede reintentar: nunca vuelve dos veces).
+  // → texto para avisar ('' = todo bien). Una venta de antes de G220 no dice cuánto bajó: se anula igual y se avisa.
+  const anulando = new Set();
+  async function anularVenta(id) {
+    const venta = ventas.find((v) => v.id === id); if (!venta || anulando.has(id)) return '';
+    anulando.add(id);
+    try {
+      let nota = ''; const L = venta.items.map((l) => ({ l, p: productos.find((x) => x.id === l.id) })).filter((x) => x.p), REV = 'Venta anulada. Revisa el stock de lo que vuelve: esta venta no guardó cuánto bajó.';
+      if (!esCliente && L.some((x) => x.p.publicado)) {
+        if (COLA && navigator.onLine) {  // si el descuento seguía esperando, sube primero (si no, volvería el stock antes de bajar)
+          const esp = async () => (await COLA.pendientes()).some((o) => o.estado === 'pendiente' && o.rpc === 'caja_descontar' && JSON.stringify(o.args).includes(id));
+          if (await esp()) { await COLA.enviar(); if (navigator.onLine && await esp()) throw new Error('Esa venta todavía se está subiendo. Intenta en un momento.'); }
+        }
+        try { const r = await escribir('caja_devolver', { p_venta: id }, '📦 Devolver stock'); if (r && !r.n && L.some((x) => x.p.publicado && stockDe(x.p, x.l.opcion) != null)) nota = REV; }
+        catch (e) { if (!/no existe public|could not find|does not exist|schema cache/i.test(e.message || '')) throw e; nota = 'Venta anulada, pero el stock no volvió: falta actualizar la base de datos.'; }
+      }
+      L.forEach(({ l, p }) => {
+        if (!l.bajo) { if (!p.publicado && stockDe(p, l.opcion) != null) nota = nota || REV; return; }
+        if (nota && p.publicado) return;
+        const v = l.opcion && varDe(p, l.opcion);
+        if (l.bajo.n && p.stock !== '' && p.stock != null) p.stock = +p.stock + l.bajo.n;
+        if (l.bajo.v && v && v.stock != null) v.stock = +v.stock + l.bajo.v;
+      });
+      ventas = ventas.filter((v) => v.id !== id); db.set('ventas', ventas); guardarProductos();
+      if (ultimaVenta === id) { ultimaVenta = null; $('bComp').hidden = true; $('bBol').hidden = true; }
+      await subirReg('venta', { id }, true);
+      renderInv(); renderProds(); renderReporte(); renderFinanzas();
+      if (navigator.onLine) traerStock();
+      return nota;
+    } finally { anulando.delete(id); }
+  }
   async function traerStock() {
     if (esCliente) return;
     try {
@@ -467,15 +509,9 @@
       if (!tap) return;
     }
     const venta = Object.assign({ id: Core.uid(), t: Date.now(), medio: tap ? 'tarjeta' : medio, items: ticket.map((l) => Object.assign({}, l)) }, tap ? { tap: tap.proveedor } : {});
+    bajarStock(venta);
     ventas.push(venta); ultimaVenta = venta.id; $('bComp').hidden = false; $('bBol').hidden = esCliente;
-    ticket.forEach((l) => {
-      const p = productos.find((x) => x.id === l.id);
-      if (p && p.stock !== '') p.stock = Math.max(0, p.stock - l.cant);
-      const v = p && l.opcion && varDe(p, l.opcion);
-      if (v && v.stock != null) v.stock = Math.max(0, v.stock - l.cant);
-    });
     db.set('ventas', ventas); guardarProductos(); renderInv(); subirReg('venta', venta);
-    ticket.forEach((l) => { const p = productos.find((x) => x.id === l.id); if (p && p.publicado) pendStock.push(Object.assign(l.opcion ? { clave: p.id, cant: l.cant, opcion: l.opcion } : { clave: p.id, cant: l.cant }, sucursal ? { bodega: sucursal } : {})); });
     db.set('stockPend', pendStock); enviarStock();
     const low = productos.filter((p) => p.stock !== '' && p.stock <= 3);
     if (low.length) Core.notify('Stock bajo', { body: low.map((p) => p.nombre + ' (' + p.stock + ')').join(', ') });
@@ -1058,9 +1094,9 @@
     const bo = e.target.closest('[data-bol]');
     if (bo) return boletaVenta(bo.dataset.bol, bo);
     const id = (e.target.closest('button, a') || e.target).dataset.id;
-    if (!id || !await Core.confirmar('¿Anular esta venta?')) return;
-    ventas = ventas.filter((v) => v.id !== id);
-    db.set('ventas', ventas); renderReporte(); subirReg('venta', { id }, true);
+    if (!id || !await Core.confirmar('¿Anular esta venta? El stock vuelve solo.')) return;
+    try { Core.toast((await anularVenta(id)) || '↩️ Venta anulada y stock devuelto'); }
+    catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'caja'); Core.toast('⚠️ No se anuló: ' + (x.message || x)); }
   };
   if (window.CFX_LIMPIAR && !esCliente) CFX_LIMPIAR.boton($('r-limpiar'), { nombre: 'Ventas', borrar: () => { ventas.forEach((v) => subirReg('venta', { id: v.id }, true)); ventas = []; db.set('ventas', ventas); },
     respaldo: () => ({ Ventas: ventas.flatMap((v) => v.items.map((l) => ({ Fecha: new Date(v.t).toLocaleString('es'), Medio: v.medio || 'efectivo', Producto: l.nombre, Cantidad: l.cant, Precio: l.precio, Total: l.precio * l.cant }))) }),
@@ -1215,23 +1251,15 @@
     const G = {};
     if (vende) G.venta = async (o) => {
       if (ventas.some((v) => v.id === o.id)) return {};
-      const devolver = [], items = o.lineas.map((l) => { const p = l.prod && productos.find((x) => x.id === l.prod.pid);
+      const items = o.lineas.map((l) => { const p = l.prod && productos.find((x) => x.id === l.prod.pid);
         if (l.prod && !p) throw new Error(l.nombre + ' ya no está en tus productos');
         return Object.assign({ cant: l.cant, id: p ? p.id : 'otro-' + Core.uid(), nombre: l.nombre, precio: l.precio, costo: p ? +p.costo || 0 : 0 }, p && l.prod.op ? { opcion: l.prod.op } : {}); });
       const venta = { id: o.id, t: cuando(o), medio: o.medio, items };
-      ventas.push(venta); ventas.sort((a, b) => a.t - b.t); ultimaVenta = venta.id;
-      items.forEach((l) => {
-        const p = productos.find((x) => x.id === l.id); if (!p) return;
-        const v = l.opcion && varDe(p, l.opcion), d = { p, op: l.opcion || '', n: 0, v: 0 };
-        if (p.stock !== '' && p.stock != null) { d.n = Math.min(+p.stock, l.cant); p.stock = Math.max(0, p.stock - l.cant); }
-        if (v && v.stock != null) { d.v = Math.min(+v.stock, l.cant); v.stock = Math.max(0, v.stock - l.cant); }
-        devolver.push(d);
-        if (p.publicado) for (let q = l.cant; q > 0; q -= 999) pendStock.push(Object.assign({ clave: p.id, cant: Math.min(q, 999) }, l.opcion ? { opcion: l.opcion } : {}, sucursal ? { bodega: sucursal } : {}));  // el servidor descuenta hasta 999 por línea
-      });
+      bajarStock(venta); ventas.push(venta); ventas.sort((a, b) => a.t - b.t); ultimaVenta = venta.id;
       db.set('ventas', ventas); guardarProductos(); db.set('stockPend', pendStock);
       const sinRed = !navigator.onLine; await subirReg('venta', venta); await enviarStock();
       $('bComp').hidden = false; $('bBol').hidden = esCliente; renderInv(); renderProds(); renderReporte(); renderFinanzas();
-      return { devolver, cola: sinRed, fijo: !sinRed && ((equipo && !invEquipo) || sucursal) && devolver.some((d) => d.n || d.v) ? 'Si te equivocaste, anúlala en Reporte y avisa para corregir el stock.' : '' };
+      return { cola: sinRed };
     };
     if (pro && !equipo) G.gasto = async (o) => {
       if (gastos.some((g) => g.id === o.id)) return {};
@@ -1241,16 +1269,9 @@
     window.CFX_IA.ejecutor({ productos: cat, medios: { venta: [['efectivo', 'Efectivo'], ['tarjeta', 'Tarjeta'], ['transferencia', 'Transferencia']] }, guardar: G,
       no: Object.assign({ fiado: 'La Caja de esta app no lleva fiados. Si te pagaron, anótalo como venta.', abono: 'La Caja de esta app no lleva fiados ni abonos.' },
         G.gasto ? {} : { gasto: equipo ? 'Los gastos los anota el dueño de la tienda.' : 'Los gastos son de la versión Pro.' }, G.venta ? {} : { venta: 'Tu rol es bodega: las ventas las hace un vendedor.' }),
-      deshacer: async (o, r) => {
+      deshacer: async (o) => {
         if (o.tipo === 'gasto') { gastos = gastos.filter((g) => g.id !== o.id); db.set('gastos', gastos); renderFinanzas(); await subirReg('gasto', { id: o.id }, true); return; }
-        // Primero vuelve el stock que de verdad bajó; recién después se borra la venta (si algo falla, se puede reintentar sin devolver dos veces).
-        for (const d of r.devolver || []) {
-          const p = productos.find((x) => x.id === d.p.id), v = p && d.op && varDe(p, d.op); if (!p) continue;
-          if (d.v) { if (p.publicado && !esCliente) await escribir('stock_sumar', { p_clave: p.id, p_opcion: d.op, p_cant: d.v }, '📦 Devolver stock'); if (v) v.stock = +v.stock + d.v; d.v = 0; }
-          if (d.n) { if (p.publicado && !esCliente) await escribir('stock_sumar', { p_clave: p.id, p_opcion: null, p_cant: d.n }, '📦 Devolver stock'); p.stock = +p.stock + d.n; d.n = 0; }
-        }
-        guardarProductos(); ventas = ventas.filter((v) => v.id !== o.id); db.set('ventas', ventas); await subirReg('venta', { id: o.id }, true);
-        renderInv(); renderProds(); renderReporte(); renderFinanzas();
+        const nota = await anularVenta(o.id); if (nota) Core.toast('⚠️ ' + nota);
       } });
     // Viene de otra página con la frase dicha: se abre aquí, lista para confirmar.
     let fr = ''; try { fr = sessionStorage.getItem('cfx-ia-frase') || ''; sessionStorage.removeItem('cfx-ia-frase'); } catch (e) { /* sin almacenamiento */ }
