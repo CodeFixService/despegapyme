@@ -1275,7 +1275,7 @@
       } });
     // Viene de otra página con la frase dicha: se abre aquí, lista para confirmar.
     let fr = ''; try { fr = sessionStorage.getItem('cfx-ia-frase') || ''; sessionStorage.removeItem('cfx-ia-frase'); } catch (e) { /* sin almacenamiento */ }
-    if (fr) setTimeout(() => { Promise.resolve(window.CFX_IA.abrir({ texto: fr })).catch((e) => Core.toast('⚠️ ' + (e.message || e))); }, 600);
+    if (fr) setTimeout(() => { Promise.resolve(window.CFX_IA.abrir({ texto: fr })).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); Core.toast('⚠️ ' + (e.message || e)); }); }, 600);
   }
   renderProds(); renderTicket();
   traerRegistros();

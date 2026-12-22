@@ -18098,7 +18098,7 @@ select cron.schedule(
   $$
   select net.http_post(
     url := 'https://gilsamacgappycibcqhq.supabase.co/functions/v1/enviar',
-    headers := '{"Content-Type": "application/json"}'::jsonb,
+    headers := '{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdpbHNhbWFjZ2FwcHljaWJjcWhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1NDUzMzgsImV4cCI6MjEwNzEyMTMzOH0.VtdaNS1_qc8jxr9ScW1C84yMeA88HgmJVlyHwQg8dV4"}'::jsonb,
     body := '{}'::jsonb
   );
   $$
