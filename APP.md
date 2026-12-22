@@ -35,7 +35,7 @@ Tienda online + caja + pedidos para pymes chilenas. Free / Pro / 🧩 módulos (
 profiles, catalog_items, variantes, pedidos, cupones, links_pago, mp_cuentas, boleta_cuentas, boletas_caja, calificaciones, sellos, avisos_stock, publicaciones, publicacion_vistas, subscribers, user_invites, requests, conexiones, webhooks, webhook_envios, negocio_correo, notifications, notification_reads, push_subscriptions, planes, textos, app_settings, app_secrets, actividad_dia.
 
 ## Versiones
-⚠️ subir con `python3 SaaS/nucleo/versiones.py --subir Aplicaciones` (core.js y version.json juntos; desfasados = bucle de Actualizar). core.js APP_VERSION + `version.json` (notas = SOLO categorías) + `db_version()` en instalar.sql (~l.5453). Ahora: ver `version.json` (al cierre de G212: 7.81 · bd 6.27 · enviar 3.9).
+⚠️ subir con `python3 SaaS/nucleo/versiones.py --subir Aplicaciones` (core.js y version.json juntos; desfasados = bucle de Actualizar). core.js APP_VERSION + `version.json` (notas = SOLO categorías) + `db_version()` en instalar.sql (~l.5453). Ahora: ver `version.json` (al cierre de G217: 7.87 · bd 6.29 · enviar 3.10).
 - G145 a 🌐 Mi dominio: la tienda lo conecta SOLA (Guardar/🔄 Revisar → función enviar acción 'dominio' → `enviar/dominio_tienda.ts` crea/borra el Custom Hostname www.<dominio> en la zona de CodeFix con el token 'cf_token' que el CM copia aquí; datos SIEMPRE de la base: `dominio_cf_datos(uid, antes)` solo servidor). Prueba: SaaS/pruebas/g145a.js.
 
 ## 🗄️ G186 (7.45 · núcleo 3.87)
@@ -141,4 +141,5 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 - Más del dueño: la opción de un módulo sin encender lleva `...mod('clave')` (apagado + 🔒) → pestaña **Apagados** (núcleo CFX_CATEGORIAS.agrupar); al encenderse vuelve sola a su categoría. Opción nueva de un módulo → usar `mod()`.
 - 📲 Vender en redes: sin el módulo 'redes' el kit de WhatsApp y el catálogo quedan con candado (antes los veía cualquiera). Prueba: SaaS/pruebas/g215.js.
 - 🪶 G213 (7.85 · bd 6.28 · núcleo 4.20 · bd y función sin cambio): los archivos del núcleo en `shared/` van REDUCIDOS: se editan solo en centromando/nucleo/ y se sincronizan. Todos los `<script src>` con defer + fetchpriority="high" (los pone sincronizar.py); lo que necesita todo cargado → CFX_LISTO(f). Detalle: SaaS/docs/CADENA-G213.md.
+- G217 🧹 (7.87 · bd 6.29 · núcleo 4.22 · función sin cambio) CFX_ERRORES.falla en los catch que muestran un mensaje. Prueba: SaaS/pruebas/g217p3.js.
 - G216 🙈 (7.86 · bd 6.29 · núcleo 4.21 · función sin cambio) Módulos ocultos de fábrica: 📋 ficha y 📅 arriendos (no calzan aquí; no se borran). supabase/instalar.sql → cfx_modulos_ocultos_fabrica. Quien los tiene o usó los sigue viendo; se muestran en CM → 🧩 Módulos → 👁️. Prueba: SaaS/pruebas/g216p2.js.

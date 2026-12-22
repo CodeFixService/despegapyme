@@ -1,6 +1,6 @@
 {
-  "version": "7.86",
+  "version": "7.87",
   "bd": "6.29",
   "funcion": "3.10",
-  "notas": "✏️ Mejoras: solo ves los módulos que calzan con tu negocio."
+  "notas": "⚙️ Funcionamiento: la app avisa mejor cuando algo falla."
 }
