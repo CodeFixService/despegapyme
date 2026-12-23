@@ -15,6 +15,14 @@
 <link rel="stylesheet" href="shared/core.css">
 <link rel="stylesheet" href="shared/tema.css">
 <script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
+<script>
+// G227 🚀 Lo que esta pantalla pide siempre al abrir sale al tiro, mientras carga el resto (núcleo adelanto.js; solo lecturas).
+window.CFX_PIDE = { sesion: 'cfx-auth', lista: (id) => {
+  let c = {}; try { c = JSON.parse(localStorage.getItem('cfx:cuenta')) || {}; } catch (e) { /* nada */ }
+  if (c.id !== id || !/^(user|equipo)$/.test(c.role) || c.is_admin || /[?&](qr|volver|cliente)=/.test(location.search)) return [];  // al cliente y al admin los manda a otra página
+  return ['my_account', 'marca_publica', 'cfx_modulos*', 'textos?select=clave,valor', 'cfx_msg_sin_leer*', 'hoy_negocio*', 'my_inbox*', 'cfx_analisis_mio'].concat(c.role === 'user' ? ['cfx_pago_estado', 'admin_id'] : [], c.role === 'user' ? [['tienda_info', { p_negocio: id }]] : []);
+} };
+</script>
 <script defer fetchpriority="high" src="shared/errores.js"></script>
 <script defer fetchpriority="high" src="shared/cola.js"></script>
 <script defer fetchpriority="high" src="shared/equipos.js"></script>
@@ -416,6 +424,7 @@
   <a class="ayuda hidden" id="bAyuda" href="#" aria-label="Ayuda"><span class="ic-e solo"><svg><use href="#ic-ayuda"/></svg></span></a>
 </main>
 <script defer fetchpriority="high" src="shared/config.js"></script>
+<script defer fetchpriority="high" src="shared/adelanto.js"></script>
 <script defer fetchpriority="high" src="shared/vendor/supabase.js"></script>
 <script defer fetchpriority="high" src="shared/cuenta.js"></script>
 <script defer fetchpriority="high" src="shared/qr.js"></script>
@@ -439,6 +448,7 @@ try {
     const a = Cuenta.account, negocio = a && (a.role === 'user' || a.role === 'equipo'), cli = a && a.role === 'client';
     $('bAjustes').classList.toggle('hidden', v !== 'v-home' || negocio || cli);
     $('bVolver').classList.toggle('hidden', v !== 'v-ajustes' || negocio || cli);
+    if (a && v === 'v-ajustes') cargarAjustes();
     if (a && (v === 'v-home' || v === 'v-ajustes')) Cuenta.nav(a.role === 'client' ? 'cuenta' : v === 'v-ajustes' ? 'mas' : 'hoy');
   };
   // #ajustes, #plan (o #premium) abren Ajustes.
@@ -557,12 +567,9 @@ try {
     irAVista();
     cargarInbox();
     Cuenta.revisarActualizacion();
-    if (acc.role === 'user') cargarTienda(acc);
     // G227 🚀 Lo de más abajo (.cfx-tras) se muestra cuando ya llegó lo de arriba: no salta bajo el dedo.
     const llego = () => $('v-home').classList.remove('cfx-llegan');
     if (acc.role !== 'client') cargarHoy(acc).finally(llego); else llego();
-    if (acc.role === 'user') { cargarLinks(); cargarMp(); cargarFlow(); cargarBoleta(); cargarEquipo(); cargarRedes(); }
-    cargarPagos();
     // Núcleo (pagos.js): tienda nueva que debe su primer pago → pantalla de activación.
     // Núcleo (ayuda.js): cabecera común, guía para partir, chat con soporte y términos.
     Cuenta.cabecera(acc, './');
@@ -610,6 +617,17 @@ try {
   };
 
   let MODT = null;
+  // G227 🚀 Lo de Ajustes (tienda, pagos, despacho, boleta, equipo, redes, plan y módulos: ~14 pedidos) se pide 1 vez, al abrir Ajustes o una de sus hojas; antes, en cada apertura del Inicio.
+  let AJ = '';
+  function cargarAjustes() {
+    const acc = Cuenta.account; if (!acc || AJ === acc.id) return; AJ = acc.id;
+    if (acc.role === 'user') {
+      cargarTienda(acc); cargarLinks(); cargarMp(); cargarFlow(); cargarBoleta(); cargarEquipo(); cargarRedes();
+      Despacho.editor($('despachoBody'), (f, x) => Cuenta.rpc(f, x), { courier: true });
+      if (MODT) MODT.cargar();
+    }
+    cargarPagos();
+  }
   // Módulos que esta tienda ve encendidos (cfx_modulos), para armar el Más. Sin red o lento: se arma igual con lo que trae la cuenta.
   let MODG = {};
   const conMods = async (acc) => { if (window.CFX_MODULOS_TIENDA) CFX_MODULOS_TIENDA.puede = (k) => Cuenta.puede(k); if (acc && acc.role !== 'client') MODG = (await Promise.race([Cuenta.modulos(), new Promise((r) => setTimeout(r, 2500))])) || {}; return acc; };
@@ -640,7 +658,6 @@ try {
     $('titulo').textContent = cliente && acc.negocio ? acc.negocio : (acc.role === 'equipo' ? (acc.negocio || 'Despega Pyme') : (acc.empresa || 'Despega Pyme'));
     const dueno = acc.role === 'user';
     ['cTienda', 'cLinks', 'cDespacho', 'cBoleta', 'cDominio', 'cEquipo', 'cRespaldo'].forEach((id) => $(id).classList.toggle('hidden', !dueno));
-    if (dueno && !$('despachoBody').dataset.listo) { $('despachoBody').dataset.listo = '1'; Despacho.editor($('despachoBody'), (f, x) => Cuenta.rpc(f, x), { courier: true }); }
     $('cPlan').classList.toggle('hidden', acc.role === 'equipo');
     $('cProMini').classList.toggle('hidden', true);
     $('cMiCaja').classList.toggle('hidden', true); // G156: el cliente la tiene en su menú (Tu tienda)
@@ -711,6 +728,7 @@ try {
         cliente && { k: 'mute', ico: '🔕', t: 'Ofertas de la tienda', d: 'Silenciar ofertas', grupo: 'Configuración', nodo: $('cMute') },
         dueno && { k: 'respaldo', ico: '💾', t: 'Respaldo de mi tienda', d: 'Excel con todo', grupo: 'Configuración', nodo: $('cRespaldo') }
       ].filter((x) => x && !(equipo && x.apagado));  // G225: al equipo no se le ofrecen módulos apagados (los activa el dueño)
+      L.forEach((x) => { if (x.nodo) x.abrir = cargarAjustes; });  // G227: hoja abierta directo (buscador, link #…)
       MENU_O = window.CFX_MENU.montar(caja, L, { perfil: { alGuardar: () => pintar(Cuenta.account), mejorar: () => { Core.toast('⭐ Elegir colores e ícono es de Premium'); MENU_O.abrir('premium'); } }, buscar: cliente ? $('busUni') : null, buscarEn: ['Configuración'], categorias: dueno, ia: cliente ? false : undefined, pro: equipo ? false : undefined, nombres: { negocio: 'Tu tienda' } });  // G207 🗂️ categorías universales (solo el dueño) · G203 #25 🔎 una sola barra, arriba de las pestañas del menú (cliente: su buscador universal; negocio: Buscar en ajustes)
       if (enAjustes()) irAVista();
     }
@@ -740,7 +758,7 @@ try {
     if (dueno && acc.mods && window.CFX_MODULOS_TIENDA) {
       // Al probar o comprar, la app se recarga para prender los botones del módulo.
       if (!MODT) MODT = CFX_MODULOS_TIENDA.montar($('modTienda'), { rpc: (f, a) => Cuenta.rpc(f, a), alCambiar: () => setTimeout(() => location.reload(), 1500) });
-      MODT.cargar();
+      if (AJ) MODT.cargar();
     }
     $('planActual').textContent = acc.is_admin ? 'Administrador general: tienes todo activado.'
       : acc.is_pro ? '⭐ ' + plan + '. ¡Gracias por tu apoyo!' : 'Tu plan actual: ' + plan + '.';
@@ -787,7 +805,7 @@ try {
       '🎨 Todas las plantillas, tus colores y respaldo diario en la nube', '🧩 Pagas menos en todos los módulos (chat, cupones, estadísticas, equipo…)']
       .map(featLi).join('');
     // G198 ⭐ Mi plan universal (núcleo premium.js → CFX_PLAN): tu plan · Free y Pro lado a lado · abajo 🧩 Módulos (cModulos). Igual en las 6 apps.
-    if (window.CFX_PLAN && !acc.is_admin) {
+    if (window.CFX_PLAN && !acc.is_admin && AJ) {  // G227: pregunta los precios; solo se ve en Ajustes → Mi plan (cargarPagos lo pinta al abrir)
       ['planActual', 'planFree', 'cPro'].forEach((i) => $(i).classList.add('hidden'));
       const fe = [...$('proFeat').querySelectorAll('li')].map((li) => li.textContent);
       CFX_PLAN.pintar($('planUni'), { rpc: (f, a) => Cuenta.rpc(f, a), plan: acc.is_pro ? 'premium' : 'free', hasta: acc.pro_until, nombre: cliente ? 'Premium' : 'Pro', alPagar: cargarPagos,
