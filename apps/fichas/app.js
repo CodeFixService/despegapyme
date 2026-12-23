@@ -72,6 +72,7 @@
     if (v === 'galeria') renderGaleria();
     if (v === 'clientes') renderClientes();
     if (v === 'campanas') { renderCampanas(); cargarAuto(); renderSubs(); }
+    if (v === 'ajustes') dispatchEvent(new Event('resize')); // G228: al abrirse, el logo toma el botón "Subir foto" (núcleo ayuda.js revisa al cambiar el tamaño)
   }
 
   /* ---------- Dibujo de la ficha ---------- */

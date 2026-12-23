@@ -1173,7 +1173,7 @@ try {
         : '<p class="muted">' + IC('celular') + 'Agrega tu WhatsApp en <a href="#" data-rd-ir="tienda">Mi tienda</a> para tener el link directo a tu chat.</p>');
     if (abierto) h += '<h3>' + IC('carro') + 'Catálogo para Google e Instagram</h3><p class="muted" style="margin:0 0 8px">Un link con todos tus productos (nombre, precio, foto, stock). Se actualiza solo cada hora; los productos sin precio no salen.</p>' +
       caja(IC('caja') + 'Link del catálogo', feedUrl, '<b>Google</b>: merchants.google.com → Productos → Agregar productos → Archivo → Link (URL) → pega → cada día.<br>' +
-        '<b>Instagram y Facebook</b>: business.facebook.com/commerce → tu catálogo → Orígenes de datos → Feed de datos → Programado → pega → cada día.', 1);
+        '<b>Instagram y Facebook</b>: business.facebook.com/<wbr>commerce → tu catálogo → Orígenes de datos → Feed de datos → Programado → pega → cada día.', 1);
     const w = r.webhook;
     h += '<h3>' + IC('enchufe') + 'Avisos a tu sistema' + (r.pro ? '' : ' <span class="pill pro">' + (r.modulo ? IC('apps', 'solo') : 'PRO') + '</span>') + '</h3>';
     if (!r.pro) h += r.modulo ? '<p class="muted">Es un módulo: cada pedido nuevo y cada cambio de estado llega solo a tu planilla, tu sistema o Zapier/Make (webhook firmado).</p><div class="btns"><button type="button" class="small" data-rd-ir="premium">' + IC('apps') + 'Ver módulo</button></div>'

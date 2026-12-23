@@ -39,7 +39,7 @@
   .item .cat { font-size: 12px; color: var(--muted); }
   .item .acc { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; }
   .item .acc .btn, .item .acc button { flex: 1; padding: 8px 6px; font-size: 13px; }
-  .fav { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 18px;
+  .fav { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 18px;
     background: var(--field); box-shadow: none; color: var(--text); }
   .fav.on { background: color-mix(in srgb, #ef4444 16%, var(--card)); }
   .nuevo { align-self: flex-start; font-size: 11px; }
@@ -61,7 +61,7 @@
   .linea { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .linea .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .qty { display: flex; align-items: center; gap: 8px; }
-  .qty button { width: 34px; height: 34px; padding: 0; border-radius: 10px; }
+  .qty button { width: 40px; height: 40px; padding: 0; border-radius: 10px; }
   .total { display: flex; justify-content: space-between; font-size: 20px; font-weight: 800; margin: 12px 0; }
   .ped li { flex-wrap: wrap; }
   .ped .grow { min-width: 180px; }
@@ -79,7 +79,7 @@
   .oferta .acc > * { flex: 1 1 130px; }
   .estado { border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px; font-size: 14px; border: 1px solid var(--line); background: var(--card); }
   .entrega { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .entrega button:not(.on) { background: var(--brand-soft); color: var(--brand); box-shadow: none; }
+  .entrega button:not(.on) { background: var(--brand-soft); color: var(--cfx-marca-tx, var(--brand)); box-shadow: none; }
   .aviso { font-size: 13px; padding: 8px 10px; border-radius: 10px; margin: 10px 0 0; background: color-mix(in srgb, #f59e0b 14%, var(--card)); border: 1px solid color-mix(in srgb, #f59e0b 40%, transparent); }
   .sellos { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
   .sellos span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 2px dashed var(--line); font-size: 18px; }
@@ -118,7 +118,7 @@
   .item .foto { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; margin: 0 0 6px; border-radius: 0; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
   .item:hover .foto { transform: scale(1.04); }
   .item:not(:has(.foto)) { padding-top: 12px; }
-  .item .p { color: var(--brand, #2563eb); font-size: 19px; }
+  .item .p { color: var(--cfx-marca-tx, var(--brand, #2563eb)); font-size: 19px; }
   .item .p.tachado { color: var(--muted); }
   .fav { backdrop-filter: blur(8px); background: color-mix(in srgb, var(--card) 75%, transparent); box-shadow: 0 2px 8px rgba(0,0,0,.12); transition: transform .2s; }
   .fav:active { transform: scale(.85); }

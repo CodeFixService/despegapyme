@@ -345,3 +345,50 @@ body.sin-cupones.sin-sellos [data-v=cupones], body.sin-cupones .m-cupones, body.
   nav.tabs.sub:not(:has(> button:nth-of-type(5))) { overflow-x: hidden !important; gap: 6px; }
   nav.tabs.sub:not(:has(> button:nth-of-type(5))) > button { flex: 1 1 0 !important; min-width: 0 !important; flex-direction: column !important; gap: 2px !important; padding: 6px 2px !important; font-size: clamp(11px, 3.4vw, 12px) !important; letter-spacing: -.01em; border-radius: 14px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* ===== G228 📐 Todo cuadradito (medido con centromando/pruebas/alineado.js). Solo aspecto. ===== */
+/* Letra de color: legible en claro y oscuro (variables de tema.css; las páginas sin tema.css siguen con el color de siempre). */
+:root { --cfx-marca-osc: 92%; }
+a { color: var(--cfx-marca-tx, var(--brand)); }
+button.danger { color: var(--cfx-mal-tx, var(--bad)); border-color: currentColor; }
+.lock { opacity: .65; }
+footer.marca { color: color-mix(in srgb, var(--muted) 85%, var(--text)); }
+/* Título de tarjeta: ícono y texto a 8 px, siempre en la misma línea (con etiqueta PRO/MÓDULO puede bajar la etiqueta). */
+.card h2 > .ic-e { margin-right: 0; }
+.card h2:has(> .ic-e):not(:has(> .pill)) { flex-wrap: nowrap; }
+/* Lo primero de una tarjeta sin hueco extra (también en las páginas sin tema.css). */
+.card > :is(p, label):first-child { margin-top: 0; }
+#cPlan > #cModulos { margin-top: 18px; }
+/* Botón con texto en 2 líneas: aire arriba y abajo. */
+button, .btn { padding-block: 6px; }
+button.small, .btn.small { padding-block: 4px; }
+/* Botones de una misma fila: misma letra y esquinas; en el celular se reparten el ancho y llegan parejos al borde derecho. */
+.btns:has(> :is(button, .btn):not(.small, .hidden, [hidden])) > .small { font-size: 1em; border-radius: 12px; }
+@media (max-width: 480px) { .btns:has(> :nth-child(2 of :not(.hidden, [hidden], input))) > :is(button, .btn) { flex-grow: 1; } }
+/* Fila de extremos (Total … $): cada lado en su borde. */
+.row[style*="space-between"] > *, .eje > * { flex: 0 1 auto; }
+/* Campos en 2 columnas que se apilan en el celular angosto: la misma separación que los demás. */
+.row:has(> div > label) { row-gap: 0; }
+/* Casillas del mismo tamaño aunque la página diga width:auto. */
+input[type=checkbox], input[type=radio] { min-width: 22px; }
+/* Pestañas de arriba: 40 px para el dedo. */
+nav.tabs.sub button { min-height: 40px; }
+/* Aviso de lista vacía centrado en toda la grilla. */
+.empty { grid-column: 1 / -1; }
+/* Botón de un solo ícono en una lista: redondo como los demás. */
+.list a.btn.small:has(> .ic-e.solo:only-child) { width: 40px; height: 40px; padding: 0; border-radius: 50%; flex: none; }
+/* Cifras de a dos por fila en el celular: la que sobra ocupa la fila entera. */
+@media (max-width: 480px) { :is(.stats, .kpis) > .card:nth-last-child(1 of :not(.hidden, [hidden])):nth-child(odd of :not(.hidden, [hidden])) { grid-column: 1 / -1; } }
+/* Inicio: "Qué hacer hoy" sin hueco abajo y "Tu tienda en 5 minutos" con los pendientes alineados con lo ya hecho. */
+#hoyHacerL li { padding: 2px 0; }
+#hoyFalta li button { padding-block: 10px; }
+#hoyFalta li button > .grow { position: relative; padding-left: 30px; }
+#hoyFalta li button > .grow > .ic-e:first-child { position: absolute; left: 0; top: .2em; margin: 0; }
+/* Mi equipo: "Quitar" de la altura del campo de al lado. */
+#eqL li > button.small { min-height: 48px; }
+/* Pedidos → Estadísticas: cifras a la misma altura, "En vivo" en una línea y nombres largos sin partirse palabra por palabra. */
+.kpis > .card { display: flex; flex-direction: column; justify-content: space-between; }
+#sVivo { flex: none; }
+:is(#sTop, #sMejores) li { flex-wrap: wrap; row-gap: 2px; }
+:is(#sTop, #sMejores) li > .grow { flex: 1 1 150px; }
+:is(#sTop, #sMejores) li > b { margin-left: auto; }
