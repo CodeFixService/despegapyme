@@ -53,6 +53,7 @@
     if (/User already registered/i.test(m)) return 'Ese correo ya tiene cuenta. Inicia sesión.';
     if (/Password should be at least/i.test(m)) return 'La contraseña debe tener al menos 6 caracteres';
     if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
+    if (/JWT|token is expired|PGRST30[13]/i.test(m)) return 'Tu sesión terminó. Vuelve a entrar.';
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión con el servidor';
     return m.replace(/^\w*Error:\s*/, '') || 'Error';
   }

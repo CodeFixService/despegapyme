@@ -2957,6 +2957,20 @@ end $$;
 
 -- ---------- Pedidos: retención, comprobante, stock, invitados ----------
 alter table public.pedidos alter column cliente_id drop not null;
+-- G225: si quien compró elimina su cuenta, el pedido es una venta de la TIENDA y se queda (antes se borraba con la cuenta).
+--   Queda el nombre; el teléfono solo si el pedido sigue en curso (la tienda tiene que poder entregarlo).
+create or replace function public.pedidos_sin_cuenta() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update public.pedidos p set cliente_id = null, invitado_nombre = coalesce(p.invitado_nombre, nullif(old.empresa, ''), 'Cliente'),
+      invitado_tel = case when p.estado in ('entregado', 'cancelado', 'rechazado', 'expirado') then p.invitado_tel else coalesce(p.invitado_tel, old.telefono) end
+    where p.cliente_id = old.id and p.negocio_id <> old.id;
+  return old;
+end $$;
+revoke all on function public.pedidos_sin_cuenta() from public, anon, authenticated;
+drop trigger if exists pedidos_sin_cuenta on public.profiles;
+create trigger pedidos_sin_cuenta before delete on public.profiles for each row execute function public.pedidos_sin_cuenta();
+alter table public.pedidos drop constraint if exists pedidos_cliente_id_fkey;
+alter table public.pedidos add constraint pedidos_cliente_id_fkey foreign key (cliente_id) references public.profiles (id) on delete set null;
 alter table public.pedidos add column if not exists invitado_nombre text;
 alter table public.pedidos add column if not exists invitado_tel text;
 alter table public.pedidos add column if not exists token text;
@@ -7723,7 +7737,7 @@ begin
     perform net.http_post(
       url := (v ->> 'url') || '/rest/v1/rpc/cfx_aviso_externo',
       body := jsonb_build_object('p_app', v ->> 'app', 'p_secreto', v ->> 'secreto', 'p_titulo', left(p_titulo, 90), 'p_cuerpo', left(coalesce(p_cuerpo, ''), 240), 'p_tipo', p_tipo),
-      headers := jsonb_build_object('apikey', v ->> 'key', 'Authorization', 'Bearer ' || (v ->> 'key'), 'Content-Type', 'application/json'));
+      headers := jsonb_build_object('apikey', v ->> 'key', 'Authorization', 'Bearer ' || (v ->> 'key'), 'Content-Type', 'application/json'), timeout_milliseconds := 20000);
   exception when others then
     begin perform public.cfx_avisar_admin(p_titulo, p_cuerpo); exception when others then null; end;
   end;
@@ -15028,7 +15042,7 @@ declare
   ya jsonb; f record; partes text[] := '{}'; k text; t text; i int; sqlx text; res jsonb;
   claves text[];
 begin
-  if auth.uid() is null then return jsonb_build_object('error', 'Inicia sesión de nuevo'); end if;
+  if auth.uid() is null and coalesce(current_setting('cfx.invitado', true), '') <> '1' then return jsonb_build_object('error', 'Inicia sesión de nuevo'); end if;
   if p_rpc is null or p_rpc !~ '^[a-z_][a-z0-9_]{0,62}$' or p_rpc ~ '^(cfx_op|cfx_op_)' then
     raise exception 'cfx_op: RPC no válida (%)', coalesce(p_rpc, 'null') using errcode = 'P0001';
   end if;
@@ -15094,6 +15108,20 @@ grant execute on function public.cfx_op_tomar(uuid, text) to authenticated;
 grant execute on function public.cfx_op_guardar(uuid, text, jsonb) to authenticated;
 grant execute on function public.cfx_op_hecha(uuid) to authenticated;
 grant execute on function public.cfx_op(uuid, text, jsonb) to authenticated;
+
+-- G225 · Lo mismo para quien compra o reserva desde una página pública (con o sin cuenta): si se cortó la señal después de enviar, tocar de nuevo
+--   devuelve el MISMO pedido o la MISMA hora (antes: pedido doble, o "esa hora ya no está disponible" y sin su link). El op_id lo pone humano.js.
+--   Solo estas funciones, que ya son públicas y revisan todo por dentro.
+create or replace function public.cfx_op_invitado(p_op_id uuid, p_rpc text, p_args jsonb default '{}')
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if p_op_id is null or coalesce(p_rpc, '') not in ('crear_pedido_invitado', 'crear_pedido', 'reservar_invitado', 'reservar', 'cfx_encargo_pedir', 'cfx_arriendo_pedir', 'cfx_oferta_pedir')
+    or (auth.uid() is null and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = p_rpc and has_function_privilege('anon', p.oid, 'execute'))) then raise exception 'No disponible'; end if;
+  perform set_config('cfx.invitado', '1', true);
+  return public.cfx_op(p_op_id, p_rpc, p_args);
+end $$;
+revoke all on function public.cfx_op_invitado(uuid, text, jsonb) from public;
+grant execute on function public.cfx_op_invitado(uuid, text, jsonb) to anon, authenticated;
 -- ---------------------------------------------------------------------
 -- G205 a 🧮 LINK PARA EL CONTADOR (módulo 'contador'; motor de Billetera G94 llevado al núcleo · UI: nucleo/contador.js = CFX_CONTADOR).
 --   El dueño crea un link de solo lectura (…/contador/?t=<token>) y se lo manda a su contador: ve ventas, gastos y cobros de cada mes
@@ -17896,6 +17924,20 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ---------- G225 · Permisos finales: lo que solo sirve con cuenta (o por dentro) no se puede llamar sin sesión ----------
+-- Ya se protegían por dentro (o no hacen nada solas); además se les quita el permiso a anon. Va al final: alcanza a todo el núcleo.
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as fn from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and has_function_privilege('anon', p.oid, 'execute')
+      and p.proname in ('cfx_clave_lista', 'cfx_clave_reponer', 'cfx_ingresos_desde', 'cfx_boleta_dte', '_cfx_rec_hoy', '_cfx_rec_plata',
+        'cfx_es_admin', 'admin_email', 'borrar_avisos', 'soporte_borrar')
+  loop
+    execute 'revoke execute on function ' || f.fn || ' from public, anon';
+  end loop;
+end $$;
 -- <<< CFX núcleo
 
 -- G95 🎁 Prueba por botón: quien ya tuvo su prueba Pro queda anotado por correo (no se borra) · al probar se marca trial_used.
@@ -18165,7 +18207,8 @@ select cron.schedule(
   select net.http_post(
     url := 'https://gilsamacgappycibcqhq.supabase.co/functions/v1/enviar',
     headers := '{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdpbHNhbWFjZ2FwcHljaWJjcWhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1NDUzMzgsImV4cCI6MjEwNzEyMTMzOH0.VtdaNS1_qc8jxr9ScW1C84yMeA88HgmJVlyHwQg8dV4"}'::jsonb,
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    timeout_milliseconds := 20000
   );
   $$
 );
