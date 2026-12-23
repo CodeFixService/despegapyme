@@ -32,7 +32,7 @@ alter table public.profiles add column if not exists mute_offers boolean not nul
 alter table public.profiles add column if not exists telefono text;
 alter table public.profiles add column if not exists logo text;
 alter table public.profiles drop constraint if exists profiles_role_check;
-alter table public.profiles add constraint profiles_role_check check (role in ('user', 'admin', 'client'));
+alter table public.profiles add constraint profiles_role_check check (role in ('user', 'admin', 'client', 'equipo'));
 create index if not exists profiles_negocio_idx on public.profiles (negocio_id);
 alter table public.profiles enable row level security;
 
@@ -1419,7 +1419,7 @@ begin
   if not public.puede_comprar(auth.uid(), p_negocio) then raise exception 'Sin permiso'; end if;
   select c.porcentaje into pct from public.cupones c
   where c.owner_id = p_negocio and c.codigo = upper(regexp_replace(coalesce(p_codigo, ''), '[^A-Za-z0-9]', '', 'g'))
-    and c.activo and (c.hasta is null or c.hasta >= current_date) and public.is_pro(p_negocio);
+    and c.activo and (c.hasta is null or c.hasta >= (now() at time zone 'America/Santiago')::date) and public.is_pro(p_negocio);
   if pct is null then raise exception 'Cupón no válido o vencido'; end if;
   return pct;
 end $$;
@@ -1644,8 +1644,8 @@ begin
   return jsonb_build_object(
     'empresas_pro', ne, 'clientes_premium', nc, 'precio_empresa', pe, 'precio_cliente', pc,
     'estimado_mes', ne * pe,
-    'licencias_mes', (select coalesce(sum(monto), 0) from public.cfx_pagos where estado = 'aprobado' and resuelto > greatest(date_trunc('month', now()), public.cfx_ingresos_desde())),
-    'pedidos_mes', (select count(*) from public.pedidos where created_at > date_trunc('month', now())),
+    'licencias_mes', (select coalesce(sum(monto), 0) from public.cfx_pagos where estado = 'aprobado' and resuelto > greatest(date_trunc('month', now(), 'America/Santiago'), public.cfx_ingresos_desde())),
+    'pedidos_mes', (select count(*) from public.pedidos where created_at > date_trunc('month', now(), 'America/Santiago')),
     'vencen', (select coalesce(jsonb_agg(z order by z.pro_until), '[]') from (
         select p.id, coalesce(nullif(p.empresa, ''), p.email) as nombre, p.email, p.role, p.pro_until
         from public.profiles p
@@ -1660,7 +1660,7 @@ begin
   select * into p from public.profiles where id = p_user;
   if p.id is null then raise exception 'Cuenta no encontrada'; end if;
   perform public.notify_user(p.id, '⏰ Tu plan ' || case when p.role = 'client' then 'Premium' else 'Pro' end || ' vence pronto',
-    'Vence el ' || to_char(p.pro_until, 'DD/MM/YYYY') || '. Renuévalo desde Ajustes → Plan para no perder tus beneficios.', './#plan');
+    'Vence el ' || to_char(p.pro_until at time zone 'America/Santiago', 'DD/MM/YYYY') || '. Renuévalo desde Ajustes → Plan para no perder tus beneficios.', './#plan');
   update public.profiles set aviso_venc_at = now() where id = p.id;
 end $$;
 
@@ -3213,6 +3213,7 @@ create or replace function public.cancelar_pedido(p_ref text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare x public.pedidos := public.pedido_ref(p_ref); dev text;
 begin
+  if x.id is not null then select * into x from public.pedidos where id = x.id for update; end if;  -- G226 2/6: dos personas a la vez
   if x.id is null or (x.cliente_id is not null and x.cliente_id is distinct from auth.uid() and x.token is distinct from p_ref) then
     return jsonb_build_object('ok', false, 'error', 'Pedido no encontrado');
   end if;
@@ -3281,7 +3282,7 @@ language plpgsql security definer set search_path = '' as $$
 declare ped public.pedidos; t public.profiles; txt text;
 begin
   if p_estado not in ('preparando', 'listo', 'en_camino', 'entregado', 'cancelado') then raise exception 'Estado no válido'; end if;
-  select * into ped from public.pedidos where id = p_id and negocio_id = public.negocio_de(auth.uid());
+  select * into ped from public.pedidos where id = p_id and negocio_id = public.negocio_de(auth.uid()) for update;  -- G226 2/6: dos personas a la vez
   if ped.id is null then raise exception 'Pedido no encontrado'; end if;
   if ped.estado in ('pagando', 'en_revision') and p_estado <> 'cancelado' then raise exception 'Primero revisa el comprobante del pago'; end if;
   if ped.estado in ('entregado', 'cancelado', 'rechazado', 'expirado') then raise exception 'Este pedido ya está cerrado'; end if;
@@ -3446,7 +3447,7 @@ begin
 end $$;
 create or replace function public.admin_resumen() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare m timestamptz := date_trunc('month', now());
+declare m timestamptz := date_trunc('month', now(), 'America/Santiago');
 begin
   if not public.is_admin() then raise exception 'Solo el administrador'; end if;
   return jsonb_build_object(
@@ -3675,7 +3676,7 @@ create or replace function public.revisar_comprobante(p_id uuid, p_aprobar boole
 language plpgsql security definer set search_path = '' as $$
 declare x public.pedidos; m text := nullif(left(trim(coalesce(p_motivo, '')), 200), ''); hasta timestamptz;
 begin
-  select * into x from public.pedidos where id = p_id and negocio_id = public.negocio_de(auth.uid()) and estado = 'en_revision';
+  select * into x from public.pedidos where id = p_id and negocio_id = public.negocio_de(auth.uid()) and estado = 'en_revision' for update;  -- G226 2/6
   if x.id is null then raise exception 'Pedido no encontrado o ya revisado'; end if;
   if coalesce(p_aprobar, false) then
     perform public.mover_stock(x, -1);
@@ -3704,6 +3705,7 @@ create or replace function public.subir_comprobante(p_ref text, p_img text) retu
 language plpgsql security definer set search_path = '' as $$
 declare x public.pedidos := public.pedido_ref(p_ref);
 begin
+  if x.id is not null then select * into x from public.pedidos where id = x.id for update; end if;  -- G226 2/6: dos personas a la vez
   if x.id is null or (x.cliente_id is not null and x.cliente_id is distinct from auth.uid() and x.token is distinct from p_ref) then
     return jsonb_build_object('ok', false, 'error', 'Pedido no encontrado');
   end if;
@@ -4078,7 +4080,7 @@ begin
     (select count(*)::int from public.profiles c where c.negocio_id = p.id and c.role = 'client'),
     (select count(*)::int from public.profiles c where c.negocio_id = p.id and c.role = 'equipo'),
     (select count(*)::int from public.catalog_items c where c.owner_id = p.id),
-    (select count(*)::int from public.pedidos x where x.negocio_id = p.id and x.created_at >= date_trunc('month', now())),
+    (select count(*)::int from public.pedidos x where x.negocio_id = p.id and x.created_at >= date_trunc('month', now(), 'America/Santiago')),
     public.link_activo(p.id, 'pedido') is not null, (public.estrellas_tienda(p.id) ->> 'promedio')::numeric,
     exists (select 1 from public.cfx_pagos g where g.cuenta = p.id and g.estado = 'pendiente'), p.rubro, p.created_by is null
   from public.profiles p where p.role = 'user' order by p.created_at desc;
@@ -4785,14 +4787,16 @@ begin
     if k like 'pub:%' then
       select x.titulo, x.precio_num into nom, pre from public.publicaciones x where x.owner_id = p_negocio and x.id::text = substr(k, 5);
     else
-      select c.nombre, c.precio, c.opciones, case when c.stock is null then null else c.stock - public.apartado(p_negocio, k) end
+      select c.nombre, c.precio, c.opciones, case when c.stock is null then null else c.stock - public.apartado(p_negocio, k)
+          - (select coalesce(sum((l ->> 'cant')::int), 0) from jsonb_array_elements(lineas) l where l ->> 'clave' = k)::int end  -- G226 2/6: el mismo producto en 2 líneas
         into nom, pre, ops, st from public.catalog_items c where c.owner_id = p_negocio and c.client_key = k;
     end if;
     if coalesce(ops, '') <> '' then
       if op is null or not exists (select 1 from unnest(string_to_array(ops, ',')) o where lower(trim(o)) = lower(op)) then
         return jsonb_build_object('error', 'Elige el color u opción de "' || nom || '"');
       end if;
-      select true, v.precio, case when v.stock is null then null else v.stock - public.apartado_op(p_negocio, k, v.nombre) end into hay, vp, vs
+      select true, v.precio, case when v.stock is null then null else v.stock - public.apartado_op(p_negocio, k, v.nombre)
+          - (select coalesce(sum((l ->> 'cant')::int), 0) from jsonb_array_elements(lineas) l where l ->> 'clave' = k and lower(l ->> 'opcion') = lower(op))::int end into hay, vp, vs
       from public.variantes v where v.owner_id = p_negocio and v.clave = k and lower(v.nombre) = lower(op);
       if hay then pre := coalesce(vp, pre); if vs is not null then st := least(coalesce(st, vs), vs); end if; end if;
     end if;
@@ -4805,7 +4809,7 @@ begin
     sub := sub + pre * n;
   end loop;
   if jsonb_array_length(lineas) = 0 then return jsonb_build_object('error', 'El pedido está vacío'); end if;
-  if (select count(*) from public.pedidos where negocio_id = p_negocio and created_at >= date_trunc('month', now())) >= public.limite(p_negocio, 'pedidos_mes') then
+  if (select count(*) from public.pedidos where negocio_id = p_negocio and created_at >= date_trunc('month', now(), 'America/Santiago')) >= public.limite(p_negocio, 'pedidos_mes') then
     return jsonb_build_object('error', 'La tienda alcanzó su máximo de pedidos online este mes. Escríbele por WhatsApp.');
   end if;
   return jsonb_build_object('lineas', lineas, 'sub', sub);
@@ -5466,7 +5470,7 @@ end $$;
 --  VERSIÓN 5.26 · 🛡️ Seguridad (núcleo 2.44): anon sin funciones de admin, buckets con límite y Turnstile en compras sin cuenta.
 -- =====================================================================
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '6.35'::text $$;
+language sql immutable as $$ select '6.36'::text $$;
 
 -- =====================================================================
 --  VERSIÓN 5.28 · ✅ Qué hacer hoy: el inicio del negocio arma su lista de tareas del día.
@@ -6064,6 +6068,7 @@ begin
   if coalesce(length(p_comprobante), 0) < 200 then raise exception 'Sube la foto del comprobante'; end if;
   if cup is not null and p_producto is not null then perform public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), cup);  -- G195: cupón de módulos
   elsif cup is not null then perform public.cfx_cupon_ver(cup); end if;
+  perform pg_advisory_xact_lock(hashtextextended('cfx-pago:' || (y ->> 'id'), 0));  -- G226 2/6: dos toques a la vez dejaban 2 pagos
   if exists (select 1 from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio not in ('mp', 'flow')) then raise exception 'Ya tienes un pago en revisión. Te avisamos apenas se apruebe.'; end if;
   if (select count(*) from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and creado > now() - interval '1 day' and medio not in ('mp', 'flow')) >= 5 then raise exception 'Demasiados intentos hoy. Escribe a soporte.'; end if;
   insert into public.cfx_pagos (cuenta, email, nombre, rol, periodo, monto, medio, nota, comprobante, cupon, meses, producto)
@@ -7341,7 +7346,7 @@ declare c public.cfx_cupones; y jsonb;
 begin
   if auth.uid() is null then raise exception 'Inicia sesión'; end if;
   select * into c from public.cfx_cupones where codigo = upper(trim(coalesce(p_codigo, '')));
-  if c.codigo is null or not c.activo or (c.vence is not null and c.vence < current_date) or (c.usos_max is not null and c.usos >= c.usos_max) then
+  if c.codigo is null or not c.activo or (c.vence is not null and c.vence < (now() at time zone 'America/Santiago')::date) or (c.usos_max is not null and c.usos >= c.usos_max) then
     raise exception 'Cupón no válido o vencido';
   end if;
   if c.primera then
@@ -7509,11 +7514,12 @@ language plpgsql stable security definer set search_path = '' as $$
 declare n int := greatest(1, least(coalesce(p_meses, 6), 24));
 begin
   perform public.cfx_es_admin();
-  return (select jsonb_agg(jsonb_build_object('mes', to_char(m, 'YYYY-MM'),
-      'cuentas', (select count(*) from auth.users u where u.created_at >= m and u.created_at < m + interval '1 month'),
-      'pagos', (select count(*) from public.cfx_pagos p where p.estado = 'aprobado' and p.creado >= m and p.creado < m + interval '1 month' and p.creado >= public.cfx_ingresos_desde()),
-      'ingresos', (select coalesce(sum(p.monto), 0) from public.cfx_pagos p where p.estado = 'aprobado' and p.creado >= m and p.creado < m + interval '1 month' and p.creado >= public.cfx_ingresos_desde())) order by m)
-    from generate_series(date_trunc('month', now()) - make_interval(months => n - 1), date_trunc('month', now()), interval '1 month') m);
+  return (select jsonb_agg(jsonb_build_object('mes', to_char(l, 'YYYY-MM'),
+      'cuentas', (select count(*) from auth.users u where u.created_at >= m and u.created_at < f),
+      'pagos', (select count(*) from public.cfx_pagos p where p.estado = 'aprobado' and p.creado >= m and p.creado < f and p.creado >= public.cfx_ingresos_desde()),
+      'ingresos', (select coalesce(sum(p.monto), 0) from public.cfx_pagos p where p.estado = 'aprobado' and p.creado >= m and p.creado < f and p.creado >= public.cfx_ingresos_desde())) order by m)
+    from generate_series(date_trunc('month', now() at time zone 'America/Santiago') - make_interval(months => n - 1), date_trunc('month', now() at time zone 'America/Santiago'), interval '1 month') l,
+      lateral (select l at time zone 'America/Santiago' m, (l + interval '1 month') at time zone 'America/Santiago' f) z);
 end $$;
 revoke all on function public.cfx_series(int) from public, anon;
 grant execute on function public.cfx_series(int) to authenticated;
@@ -8867,7 +8873,7 @@ revoke all on function public.cfx_error_sql(text, text, text) from public, anon,
 --   Mira hasta hace 2 minutos (así ya se sabe si la vuelta siguiente resultó) y como mucho 1 día atrás. De pg_cron se guarda el error y dónde fue, nunca los datos de la fila (DETAIL).
 create or replace function public.cfx_error_tareas() returns int
 language plpgsql security definer set search_path = '' as $$
-declare hasta timestamptz := now() - interval '2 minutes'; desde timestamptz; l jsonb; n int := 0;
+declare hasta timestamptz := now() - interval '2 minutes'; desde timestamptz; l jsonb; n int := 0; sin text;
 begin
   if not (public.cfx_error_conf() ->> 'activo')::boolean then return 0; end if;
   desde := greatest(coalesce((select (valor ->> 'hasta')::timestamptz from public.cfx_salud where clave = 'tareas'), hasta - interval '1 hour'), hasta - interval '1 day');
@@ -8885,15 +8891,23 @@ begin
     if l is not null then n := n + public.cfx_error_lote(l); end if;
   exception when others then raise notice 'Tareas cron sin revisar (%).', sqlerrm;  -- sin pg_cron
   end;
+  -- G226: un 401 por llamar sin permiso dice QUÉ tarea o aviso de tabla llama así (pg_net no guarda quién pidió). Puede ser una creada a mano en Supabase, que este archivo no conoce.
+  begin
+    execute $q$ select ' · sin permiso: ' || string_agg(q, ', ' order by q) from (
+        select 'tarea ' || coalesce(jobname, jobid::text) q from cron.job where active and command ~* 'net\.http_(post|get)' and command !~* 'authorization|cabeceras'
+        union all select 'aviso de la tabla ' || c.relname from pg_trigger g join pg_proc p on p.oid = g.tgfoid join pg_class c on c.oid = g.tgrelid
+          where p.proname = 'http_request' and not g.tgisinternal and encode(g.tgargs, 'escape') !~* 'authorization') x $q$ into sin;
+  exception when others then sin := null;
+  end;
   begin
     execute $q$
       with bien as (select max(created) t from net._http_response where status_code between 200 and 299),
       x as (select status_code st, created u, coalesce(status_code, 0) in (0, 502, 503, 504, 546) and created < (select t from bien) r,
-          case when status_code is null then left(coalesce(nullif(error_msg, ''), 'sin respuesta'), 200)
+          case when status_code is null then left(coalesce(nullif(regexp_replace(error_msg, '^(Timeout of [0-9]+ ms reached).*$', '\1'), ''), 'sin respuesta'), 200)  -- G226: sin los milisegundos exactos, o cada demora sale como un error distinto
             else coalesce(substring(content from '"(?:error|message|msg)" *: *"([^"]{1,200})'), 'sin detalle') end m
         from net._http_response where created > $1 and created <= $2 and (status_code >= 400 or status_code is null))
-      select jsonb_agg(jsonb_build_object('t', 'tarea', 'b', 'pg_net', 'm', coalesce(st || ' · ', '') || m, 'd', 'la base llamó a una función (pg_net)', 'n', n::text, 'r', r::text, 'u', (extract(epoch from u) * 1000)::bigint::text))
-      from (select st, m, count(*) n, count(*) filter (where r) r, max(u) u from x group by st, m order by max(u) desc limit 20) g $q$ into l using desde, hasta;
+      select jsonb_agg(jsonb_build_object('t', 'tarea', 'b', 'pg_net', 'm', coalesce(st || ' · ', '') || m, 'd', 'la base llamó a una función (pg_net)' || case when st = 401 and m ~* 'authorization' then $3 else '' end, 'n', n::text, 'r', r::text, 'u', (extract(epoch from u) * 1000)::bigint::text))
+      from (select st, m, count(*) n, count(*) filter (where r) r, max(u) u from x group by st, m order by max(u) desc limit 20) g $q$ into l using desde, hasta, coalesce(left(sin, 200), '');
     if l is not null then n := n + public.cfx_error_lote(l); end if;
   exception when others then raise notice 'Llamadas de la base sin revisar (%).', sqlerrm;  -- sin pg_net
   end;
@@ -10291,6 +10305,7 @@ declare n uuid := public.cfx_negocio_cuenta(auth.uid()); c public.cfx_modulos_cu
 begin
   if n is null or public.cfx_negocio_dueno(n) is distinct from auth.uid() then raise exception 'Solo el dueño del negocio'; end if;
   if not public.cfx_venta_item_ok(coalesce(p_item, '')) then raise exception 'Elige un módulo'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('cfx-cupon:' || upper(trim(coalesce(p_codigo, ''))), 0));  -- G226 2/6: dos toques a la vez lo usaban 2 veces
   c := public.cfx_modulo_cupon(p_codigo, p_item, n);
   if c.tipo = 'pct' then return jsonb_build_object('ok', false, 'tipo', 'pct', 'pct', c.valor, 'codigo', c.codigo); end if;
   perform set_config('cfx.motivo', '🏷️ cupón ' || c.codigo, true);
@@ -11439,7 +11454,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.cfx_fid_ok(p_negocio, 'cupones') then return null; end if;
   return (select c.porcentaje from public.cfx_descuentos c
-          where c.owner_id = p_negocio and c.codigo = public.cfx_desc_codigo(p_codigo) and c.activo and (c.hasta is null or c.hasta >= current_date));
+          where c.owner_id = p_negocio and c.codigo = public.cfx_desc_codigo(p_codigo) and c.activo and (c.hasta is null or c.hasta >= (now() at time zone 'America/Santiago')::date));
 end $$;
 
 -- Suma un uso (la app la llama cuando el pedido ya quedó guardado).
@@ -15404,7 +15419,7 @@ begin
   return jsonb_build_object('activo', (y ->> 'modulo')::boolean,
     'lista', (select coalesce(jsonb_agg(public.cfx_giftcard_json(g) order by g.created_at desc), '[]') from
       (select * from public.cfx_giftcards where negocio = n order by created_at desc limit 100) g),
-    'vendido_mes', (select coalesce(sum(monto), 0) from public.cfx_giftcards where negocio = n and not anulada and created_at >= date_trunc('month', now())),
+    'vendido_mes', (select coalesce(sum(monto), 0) from public.cfx_giftcards where negocio = n and not anulada and created_at >= date_trunc('month', now(), 'America/Santiago')),
     'saldo', (select coalesce(sum(saldo), 0) from public.cfx_giftcards where negocio = n and not anulada and vence >= public._cfx_gc_hoy()));
 end $$;
 
@@ -16213,6 +16228,8 @@ begin
   if e.estado = p_estado then return public.cfx_encargo_json(e) || jsonb_build_object('avisado', false); end if;
   if p_estado = 'anulado' and not coalesce((y ->> 'dueno')::boolean, false) then raise exception 'Solo el dueño anula (devuelve el abono)'; end if;
   if coalesce(p_cobro, 0) < 0 then raise exception 'Monto no válido'; end if;
+  if p_estado = 'entregado' and e.precio is not null and coalesce(p_cobro, 0) > greatest(0, e.precio - (e.abono - e.devuelto) - e.pagado) then  -- G226 2/6: igual que al abonar
+    raise exception 'Con eso pasa del precio ($%)', e.precio; end if;
   if p_estado = 'anulado' then dev := e.abono - e.devuelto; end if;
   update public.cfx_encargos set estado = p_estado, updated_at = now(),
     devuelto = devuelto + dev,
@@ -16481,7 +16498,7 @@ language sql immutable set search_path = '' as $$ select right(regexp_replace(co
 create or replace function public.cfx_garantia_json(g public.cfx_garantias, p_privado boolean default true) returns jsonb
 language sql stable set search_path = '' as $$
   select jsonb_build_object('que', g.que, 'cubre', g.cubre, 'detalle', g.detalle, 'meses', g.meses, 'desde', g.desde, 'hasta', g.hasta,
-    'dias', g.hasta - current_date, 'reclamo', g.reclamo, 'reclamo_nota', g.reclamo_nota, 'reclamo_at', g.reclamo_at, 'respuesta', g.respuesta,
+    'dias', g.hasta - (now() at time zone 'America/Santiago')::date, 'reclamo', g.reclamo, 'reclamo_nota', g.reclamo_nota, 'reclamo_at', g.reclamo_at, 'respuesta', g.respuesta,
     'resuelto_at', g.resuelto_at, 'nombre', case when p_privado then g.nombre else split_part(g.nombre, ' ', 1) end)
   || case when p_privado then jsonb_build_object('id', g.id, 'ref_tipo', g.ref_tipo, 'ref_id', g.ref_id, 'telefono', g.telefono, 'token', g.token,
        'con_cuenta', g.cliente_uid is not null, 'created_at', g.created_at) else '{}'::jsonb end
@@ -16496,9 +16513,9 @@ begin
   n := (y ->> 'negocio')::uuid;
   if not public._cfx_loc_mod('garantias', n) then return jsonb_build_object('activo', false, 'lista', '[]'::jsonb); end if;
   return jsonb_build_object('activo', true, 'dueno', coalesce((y ->> 'dueno')::boolean, false),
-    'cuenta', (select jsonb_build_object('vigentes', count(*) filter (where hasta >= current_date), 'vencen', count(*) filter (where hasta between current_date and current_date + 30),
+    'cuenta', (select jsonb_build_object('vigentes', count(*) filter (where hasta >= (now() at time zone 'America/Santiago')::date), 'vencen', count(*) filter (where hasta between (now() at time zone 'America/Santiago')::date and (now() at time zone 'America/Santiago')::date + 30),
                  'reclamos', count(*) filter (where reclamo = 'abierto')) from public.cfx_garantias where negocio = n),
-    'lista', (select coalesce(jsonb_agg(public.cfx_garantia_json(g) order by (g.reclamo = 'abierto') desc, (g.hasta < current_date), g.hasta), '[]')
+    'lista', (select coalesce(jsonb_agg(public.cfx_garantia_json(g) order by (g.reclamo = 'abierto') desc, (g.hasta < (now() at time zone 'America/Santiago')::date), g.hasta), '[]')
               from (select * from public.cfx_garantias where negocio = n order by (reclamo = 'abierto') desc, created_at desc limit 500) g));
 end $$;
 
@@ -16534,7 +16551,7 @@ begin
   d := nullif(p ->> 'desde', '')::date;
   if gid is null then
     if (select count(*) from public.cfx_garantias where negocio = n) >= 20000 then raise exception 'Llegaste al máximo de 20.000 garantías'; end if;
-    d := coalesce(d, current_date);
+    d := coalesce(d, (now() at time zone 'America/Santiago')::date);
     insert into public.cfx_garantias (negocio, ref_tipo, ref_id, cliente_uid, nombre, telefono, tel_norm, que, cubre, detalle, meses, desde, hasta, creado_por)
     values (n, rt, ri, nullif(p ->> 'cliente_uid', '')::uuid, coalesce(public._cfx_loc_txt(p ->> 'nombre', 80), ''), tel, public._cfx_gar_tel(tel),
       public._cfx_loc_txt(p ->> 'que', 120), cu, coalesce(public._cfx_loc_txt(p ->> 'detalle', 300), ''), m, d, (d + make_interval(months => m))::date, auth.uid())
@@ -16603,7 +16620,7 @@ begin
   select * into g from public.cfx_garantias where token = p_token for update;
   if g.id is null then return jsonb_build_object('ok', false, 'error', 'Garantía no encontrada'); end if;
   if not public._cfx_loc_mod('garantias', g.negocio) then return jsonb_build_object('ok', false, 'error', 'El negocio ya no tiene las garantías activas'); end if;
-  if g.hasta < current_date then return jsonb_build_object('ok', false, 'error', 'Esta garantía ya venció'); end if;
+  if g.hasta < (now() at time zone 'America/Santiago')::date then return jsonb_build_object('ok', false, 'error', 'Esta garantía ya venció'); end if;
   if g.reclamo = 'abierto' then return jsonb_build_object('ok', false, 'error', 'Ya enviaste un reclamo: el negocio te va a contactar'); end if;
   if char_length(nt) < 3 then return jsonb_build_object('ok', false, 'error', 'Cuéntanos qué pasó'); end if;
   update public.cfx_garantias set reclamo = 'abierto', reclamo_nota = nt, reclamo_at = now(), respuesta = '', resuelto_at = null, updated_at = now() where id = g.id;
@@ -19609,7 +19626,7 @@ begin
   select * into c from public.ml_cuentas where negocio_id = n;
   return jsonb_build_object('app', a ->> 'id' is not null and a ->> 'secreto' is not null and a ->> 'volver' is not null,
     'conectado', c.negocio_id is not null, 'nick', c.nick, 'activo', coalesce(c.activo, false), 'error', c.ultimo_error, 'revisado', c.revisado_at,
-    'ventas_mes', (select coalesce(sum(v.cant), 0) from public.ml_ventas v where v.negocio_id = n and v.at >= date_trunc('month', now())),
+    'ventas_mes', (select coalesce(sum(v.cant), 0) from public.ml_ventas v where v.negocio_id = n and v.at >= date_trunc('month', now(), 'America/Santiago')),
     'vinculos', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'item', l.item_id, 'titulo', l.titulo, 'clave', l.clave,
         'nombre', i.nombre, 'stock', i.stock, 'enviado', l.enviado, 'error', l.error, 'existe', i.id is not null) order by l.creado), '[]')
       from public.ml_vinculos l left join public.catalog_items i on i.owner_id = n and i.client_key = l.clave where l.negocio_id = n),
@@ -19912,7 +19929,7 @@ begin
     'rem_nombre', coalesce(c.rem_nombre, p.empresa), 'rem_tel', coalesce(c.rem_tel, p.telefono), 'rem_correo', c.rem_correo,
     'rem_calle', c.rem_calle, 'rem_numero', c.rem_numero, 'rem_extra', c.rem_extra,
     'peso', coalesce(c.peso, 1), 'tamano', coalesce(c.tamano, 'chica'), 'error', c.ultimo_error,
-    'envios_mes', (select count(*) from public.courier_envios e where e.negocio_id = n and e.creado >= date_trunc('month', now())),
+    'envios_mes', (select count(*) from public.courier_envios e where e.negocio_id = n and e.creado >= date_trunc('month', now(), 'America/Santiago')),
     'ultimos', (select coalesce(jsonb_agg(jsonb_build_object('pedido', e.pedido_id, 'ot', e.ot, 'servicio', e.servicio, 'valor', e.valor, 'creado', e.creado,
         'cliente', coalesce(nullif(cl.empresa, ''), x.invitado_nombre, split_part(cl.email, '@', 1), 'Cliente')) order by e.creado desc), '[]')
       from (select * from public.courier_envios where negocio_id = n order by creado desc limit 10) e
@@ -20583,6 +20600,7 @@ declare a jsonb; pct int := 0; desc_ numeric := 0; dp numeric := 0; sub numeric;
 begin
   if public.en_vacaciones(p_negocio) then return jsonb_build_object('ok', false, 'error', 'La tienda está de vacaciones. Podrás pedir a su regreso.'); end if;
   if cb not in ('ahora', 'abono', 'retiro') then return jsonb_build_object('ok', false, 'error', 'Elige cómo pagas'); end if;
+  perform pg_advisory_xact_lock(hashtextextended('pedido:' || p_negocio, 0));  -- G226 2/6: de a uno por tienda (dos clientes a la vez se llevaban la última unidad)
   a := public.armar_pedido(p_negocio, p_items);
   if a ? 'error' then return jsonb_build_object('ok', false, 'error', a ->> 'error'); end if;
   -- Tipo y forma de pago de cada línea (lo viejo y las ofertas = 📦 producto ⚡ pagar ahora).
@@ -20609,6 +20627,7 @@ begin
   if coalesce(trim(p_cupon), '') <> '' then
     pct := public.cfx_desc_pct(p_negocio, p_cupon);
     if pct is null then
+      perform 1 from public.cfx_giftcards where negocio = p_negocio and codigo = public._cfx_gc_cod(p_cupon) for update;  -- G226 2/6: su saldo no se usa dos veces
       gc := public.cfx_giftcard_valida(p_negocio, p_cupon);  -- G205 d 🎁 núcleo (giftcards.sql)
       if gc is null then return jsonb_build_object('ok', false, 'error', 'Cupón o gift card no válido o vencido'); end if;
       pct := 0;

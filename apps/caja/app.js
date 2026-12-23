@@ -491,13 +491,20 @@
       $('sucursal').onchange = () => { sucursal = $('sucursal').value; db.set('sucursal', sucursal); };
     }).catch(() => { /* base sin sucursales: como siempre */ });
   }
+  let cobrando = false;  // G226: tocar Cobrar dos veces con gift card descontaba el saldo dos veces
   $('bCobrar').onclick = async () => {
+    if (cobrando) return;
     if (!ticket.length) return Core.toast('La venta está vacía');
+    cobrando = $('bCobrar').disabled = true;
+    try { await cobrar(ticket.slice(), medio); } finally { cobrando = $('bCobrar').disabled = false; }
+  };
+  async function cobrar(vendido, medio) {  // lo que había al tocar Cobrar: si mientras se paga agregas algo, queda para la venta siguiente
+    const lineas = vendido.map((l) => Object.assign({}, l)), total = lineas.reduce((s, l) => s + l.precio * l.cant, 0);
     if (medio === 'giftcard') {
       const cod = await Core.pedir('🎁 Código de la gift card', '');
       if (!cod) return;
       try {
-        const g = await Cuenta.rpc('giftcard_canjear', { p_codigo: cod, p_monto: totalTicket() });
+        const g = await Cuenta.rpc('giftcard_canjear', { p_codigo: cod, p_monto: total });
         Core.toast('🎁 Gift card ' + g.codigo + ': le quedan ' + money(g.saldo));
       } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); return Core.toast('⚠️ ' + e.message); }
     }
@@ -505,20 +512,20 @@
     let tap = null;
     if (medio === 'tap') {
       if (!window.CFX_TAP) return Core.toast('⚠️ Recarga la página e intenta de nuevo');
-      tap = await CFX_TAP.cobrar(totalTicket(), { titulo: 'Cobrar con el celular' });
+      tap = await CFX_TAP.cobrar(total, { titulo: 'Cobrar con el celular' });
       if (!tap) return;
     }
-    const venta = Object.assign({ id: Core.uid(), t: Date.now(), medio: tap ? 'tarjeta' : medio, items: ticket.map((l) => Object.assign({}, l)) }, tap ? { tap: tap.proveedor } : {});
+    const venta = Object.assign({ id: Core.uid(), t: Date.now(), medio: tap ? 'tarjeta' : medio, items: lineas }, tap ? { tap: tap.proveedor } : {});
     bajarStock(venta);
     ventas.push(venta); ultimaVenta = venta.id; $('bComp').hidden = false; $('bBol').hidden = esCliente;
     db.set('ventas', ventas); guardarProductos(); renderInv(); subirReg('venta', venta);
     db.set('stockPend', pendStock); enviarStock();
     const low = productos.filter((p) => p.stock !== '' && p.stock <= 3);
     if (low.length) Core.notify('Stock bajo', { body: low.map((p) => p.nombre + ' (' + p.stock + ')').join(', ') });
-    Core.toast('✅ Venta registrada: ' + $('ticketTotal').textContent);
-    ticket = []; $('recibido').value = '';
+    Core.toast('✅ Venta registrada: ' + money(total));
+    ticket = ticket.filter((l) => !vendido.includes(l)); $('recibido').value = '';
     renderTicket(); renderProds();
-  };
+  }
 
   /* ---------- Inventario: stock real de productos y opciones + "Entró mercadería" ---------- */
   // Stock de un producto (con sus opciones): agotado · bajo (3 o menos) · ok · sin (no controla stock).
@@ -635,6 +642,11 @@
   }
 
   // Publica de una vez los productos que aún no están en el catálogo.
+  // G226: al publicar uno que ya tenía stock aquí, la tienda también lo recibe (quedaba "sin límite" y se podía vender de más).
+  async function subirStock(p) {
+    if (p.stock !== '' && p.stock != null) await Cuenta.rpc('set_stock', { p_key: p.id, p_stock: +p.stock });
+    if (p.ops && (p.vars || []).length) await Cuenta.rpc('variantes_guardar', { p_clave: p.id, p_lista: p.vars });
+  }
   $('bPublicarTodos').onclick = async () => {
     const l = productos.filter((p) => !p.publicado);
     if (!l.length) return;
@@ -645,6 +657,7 @@
         try {
           await Cuenta.rpc('catalog_upsert', { p_key: p.id, p_nombre: p.nombre, p_precio: p.precio, p_premium: p.premium, p_categoria: p.categoria, p_vip: !!p.vip, p_descripcion: p.desc || '', p_opciones: p.ops || '' });
         } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); Core.toast('Se publicaron ' + n + '. ' + e.message); break; }
+        await subirStock(p);
         p.publicado = true; n++;
       }
       guardarProductos();
@@ -818,7 +831,7 @@
         p.publicado = true;
         if (!(await sincronizar(p))) { p.publicado = false; break; }
         ok++;
-        if (p.stock !== '') Cuenta.rpc('set_stock', { p_key: p.id, p_stock: p.stock }).catch(() => {});
+        try { await subirStock(p); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('📦 Stock de ' + p.nombre + ': ' + err.message); }
         if (p._foto) { try { await Cuenta.rpc('set_foto_producto', { p_key: p.id, p_foto: window.CFX_NUBE ? await CFX_NUBE.subir(p._foto) : p._foto }); p.foto = true; fotosOk++; } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('📷 ' + err.message); } }
       }
     } finally {
@@ -911,6 +924,7 @@
   }
   $('bCancelarProd').onclick = limpiarForm;
 
+  let porQue = '';
   async function sincronizar(p, borrar) {
     if (esCliente) return true; // la Caja del cliente es privada
     try {
@@ -918,13 +932,18 @@
       else await Cuenta.rpc('catalog_upsert', { p_key: p.id, p_nombre: p.nombre, p_precio: p.precio, p_premium: p.premium, p_categoria: p.categoria, p_vip: !!p.vip, p_descripcion: p.desc || '', p_opciones: p.ops || '' });
       return true;
     } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja');
-      Core.toast('Catálogo: ' + e.message);
+      porQue = e.message; Core.toast('Catálogo: ' + e.message);
       return false;
     }
   }
 
-  $('bGuardarProd').onclick = async () => {
-
+  let stockAntes = '', varsAntes = '';  // G226: como estaban al abrir Editar
+  $('bGuardarProd').onclick = async () => {  // G226: dos toques seguidos creaban el producto dos veces
+    if ($('bGuardarProd').disabled) return;
+    $('bGuardarProd').disabled = true;
+    try { await guardarProducto(); } finally { $('bGuardarProd').disabled = false; }
+  };
+  async function guardarProducto() {
     const p = {
       nombre: $('p-nombre').value.trim(),
       precio: num($('p-precio').value),
@@ -939,20 +958,25 @@
       vars: leerVars()
     };
     if (!p.nombre || isNaN(p.precio)) return Core.toast('Nombre y precio son obligatorios');
-    let prod;
+    let prod, fallo = false, recien = !editId;  // fallo (G226): la tienda no se enteró → se avisa al final
     if (editId) {
       prod = productos.find((x) => x.id === editId);
       const antes = prod.publicado;
       Object.assign(prod, p);
       if (antes || p.publicado) {
-        const ok = await sincronizar(prod);
-        if (!ok && p.publicado) prod.publicado = antes;
+        fallo = !(await sincronizar(prod));
+        if (fallo) prod.publicado = antes;  // también al quitarlo del catálogo: sigue publicado
+      }
+      if (!antes) recien = true;
+      if (fallo) {
+        guardarProductos(); renderProds(); renderLista();
+        return Core.toast('⚠️ Tu tienda no se actualizó: ' + porQue + '. Toca Guardar de nuevo.');
       }
     } else {
       if (productos.length >= LIMITE) return alLimite();
       prod = Object.assign({ id: Core.uid() }, p);
       productos.push(prod);
-      if (p.publicado && !(await sincronizar(prod))) prod.publicado = false;
+      if (p.publicado && !(await sincronizar(prod))) { prod.publicado = false; fallo = true; }
     }
     await guardarFoto(prod);
     if (!esCliente && prod.publicado) {  // G128 venta online (si falla, se avisa y el producto queda guardado)
@@ -966,12 +990,15 @@
       const cod = $('p-codigo').value.trim();
       if (cod !== (prod.codigo || '')) { try { prod.codigo = await Cuenta.rpc('catalogo_codigo', { p_key: prod.id, p_codigo: cod }) || undefined; } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'caja'); Core.toast('🏷️ Código: ' + err.message); } }
     }
-    if (!esCliente && prod.publicado) Cuenta.rpc('set_stock', { p_key: prod.id, p_stock: prod.stock === '' ? null : prod.stock }).catch(() => {});
-    if (!esCliente && prod.publicado && (prod.ops || (prod.vars || []).length)) Cuenta.rpc('variantes_guardar', { p_clave: prod.id, p_lista: prod.ops ? prod.vars || [] : [] }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); return Core.toast('⚠️ ' + (e.message || e)); });
+    // G226: el stock y las opciones se mandan solo si los cambiaste: si no, se pisaba lo que se vendió mientras editabas.
+    if (!esCliente && prod.publicado && (recien || String(prod.stock ?? '') !== stockAntes)) {
+      try { await Cuenta.rpc('set_stock', { p_key: prod.id, p_stock: prod.stock === '' ? null : prod.stock }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); fallo = true; porQue = e.message; }
+    }
+    if (!esCliente && prod.publicado && (recien || prod.ops + JSON.stringify(p.vars) !== varsAntes) && (prod.ops || (prod.vars || []).length || varsAntes)) Cuenta.rpc('variantes_guardar', { p_clave: prod.id, p_lista: prod.ops ? prod.vars || [] : [] }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); return Core.toast('⚠️ ' + (e.message || e)); });
     guardarProductos();
-    Core.toast('Producto guardado');
-    limpiarForm(); renderProds(); setTimeout(traerCodigos, 900);  // después de set_stock (con stock pasa a 📦 y recibe código)
-  };
+    Core.toast(fallo ? '⚠️ Guardado en este celular, pero tu tienda no se actualizó: ' + porQue : 'Producto guardado');
+    limpiarForm(); renderProds(); setTimeout(traerCodigos, 900); if (!recien) traerStock();  // después de set_stock (con stock pasa a 📦 y recibe código)
+  }
   $('listaProds').onclick = async (e) => {
     const { a, id } = (e.target.closest('button, a') || e.target).dataset;
     if (a === 'grupo') {
@@ -988,6 +1015,7 @@
       $('p-pub').checked = !!p.publicado; $('p-prem').value = p.premium == null ? '' : p.premium;
       $('p-vip').checked = !!p.vip;
       $('p-desc').value = p.desc || ''; $('p-ops').value = p.ops || ''; $('p-codigo').value = p.codigo || ''; pintarVars(p.vars || []);
+      stockAntes = $('p-stock').value === '' ? '' : String(parseInt($('p-stock').value, 10)); varsAntes = (p.ops || '') + JSON.stringify(leerVars());
       ponerVenta(p.venta);
       // G209 d 📋 Ficha técnica del producto (núcleo CFX_FICHA · módulo 'ficha'; la ve el cliente en la tienda). Sin el módulo no sale nada.
       if ($('pFicha') && window.CFX_FICHA && !esCliente) CFX_FICHA.boton($('pFicha'), { rpc: (f, x) => Cuenta.rpc(f, x), ref_tipo: 'producto', ref_id: p.id, titulo: p.nombre });
@@ -1002,7 +1030,7 @@
       abrirEdicion();
     }
     if (a === 'del' && await Core.confirmar('¿Eliminar ' + p.nombre + '?')) {
-      if (p.publicado) await sincronizar(p, true);
+      if (p.publicado && !(await sincronizar(p, true))) return;  // G226: si sigue en la tienda, no se borra aquí (volvía a aparecer sin costo ni stock)
       productos = productos.filter((x) => x.id !== id);
       guardarProductos(); renderLista(); renderProds();
     }
@@ -1024,8 +1052,8 @@
   if (!pro) $('r-rango').querySelectorAll('button:not([data-r=dia])').forEach((b) => b.classList.add('lock'));
   function delDia() {
     const [y, m, d] = $('r-dia').value.split('-').map(Number);
-    let ini = new Date(y, m - 1, d).getTime(), fin = ini + 864e5;
-    if (rango === '7' || rango === '30') ini = fin - (+rango) * 864e5;
+    let ini = new Date(y, m - 1, d).getTime(), fin = new Date(y, m - 1, d + 1).getTime();  // G226: por calendario (el día del cambio de hora tiene 23 o 25 horas)
+    if (rango === '7' || rango === '30') ini = new Date(y, m - 1, d + 1 - rango).getTime();
     if (rango === 'mes') { ini = new Date(y, m - 1, 1).getTime(); fin = new Date(y, m, 1).getTime(); }
     return ventas.filter((v) => v.t >= ini && v.t < fin);
   }
@@ -1144,6 +1172,7 @@
     for (const p of l) {
       try {
         await Cuenta.rpc('catalog_upsert', { p_key: p.id, p_nombre: p.nombre, p_precio: p.precio, p_premium: p.premium, p_categoria: p.categoria, p_vip: !!p.vip, p_descripcion: p.desc || '', p_opciones: p.ops || '' });
+        if (!p.publicado) await subirStock(p);
         p.publicado = true; p.sync35 = true; n++;
       } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja');
         guardarProductos();

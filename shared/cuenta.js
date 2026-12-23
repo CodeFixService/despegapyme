@@ -58,14 +58,25 @@
     return m.replace(/^\w*Error:\s*/, '') || 'Error';
   }
 
+  // G226: con la sesión de más de 1 hora y sin internet, supabase insiste ~30 s en renovarla antes de contestar (la app quedaba en blanco)
+  // y después dice "sin sesión". Si la sesión sigue guardada y es de esta cuenta, se abre con la copia; una sesión anulada de verdad se borra sola.
+  async function sesion(copia) {
+    const guardada = () => { try { const s = JSON.parse(localStorage.getItem('cfx-auth')); return s && s.user && copia && s.user.id === copia.id ? s : null; } catch (e) { return null; } };
+    const pedida = sb.auth.getSession(), plazo = navigator.onLine === false ? 0 : 4000;
+    const r = guardada() ? await Promise.race([pedida, new Promise((ok) => setTimeout(ok, plazo))]) : await pedida;
+    if (r && r.data.session) return { user: r.data.session.user };
+    const g = (!r || r.error) && guardada();
+    return g ? { user: g.user, sinRed: true } : null;
+  }
+
   async function refresh() {
     if (!sb) return null;
-    const { data } = await sb.auth.getSession();
-    if (!data.session) { writeCache(null); return null; }
-    const { data: acc, error } = await sb.rpc('my_account');
+    const s = await sesion(account);
+    if (!s) { writeCache(null); return null; }
+    const { data: acc, error } = s.sinRed ? { error: new Error('Sin conexión con el servidor') } : await sb.rpc('my_account');
     if (error) {
       // Sin internet: usamos la copia local si es reciente.
-      if (account && account.id === data.session.user.id) {
+      if (account && account.id === s.user.id) {
         const age = (Date.now() - (account.checkedAt || 0)) / 864e5;
         if (age > OFFLINE_DAYS) account.is_pro = false;
         return account;
@@ -150,7 +161,7 @@
     guardar: async (d) => {
       try { localStorage.setItem('cfx:icono:' + account.id, d.icono || ''); } catch (err) { /* sin espacio */ }
       const a = await rpc('update_my_company', { p_empresa: d.nombre });
-      if (a && a.id) writeCache(a); else await refresh();
+      if (a && a.id) { a.checkedAt = Date.now(); writeCache(a); } else await refresh();  // G226: sin la fecha, sin internet la cuenta PRO se veía Free
     },
     colores: () => T().colores, libre: true, color: () => T().get(account.id), probarColor: (c) => T().aplicar(c),
     guardarColor: async (c) => {
@@ -229,6 +240,7 @@
   }
 
   async function rpc(name, args) {
+    if (navigator.onLine === false) throw new Error('Sin conexión con el servidor');  // G226: sin esperar a que se renueve la sesión
     const { data, error } = await sb.rpc(name, args || {});
     if (error) throw new Error(friendly(error));
     return data;

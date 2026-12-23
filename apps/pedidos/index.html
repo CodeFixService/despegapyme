@@ -221,7 +221,9 @@
   async function cargar() {
     document.querySelectorAll('#filtros button').forEach((x) => { x.classList.toggle('on', x.dataset.f === filtro); x.classList.toggle('alt', x.dataset.f !== filtro); });
     try {
-      pedidos = await Cuenta.rpc('pedidos_tienda', { p_estado: filtro || null });
+      const de = filtro, l = await Cuenta.rpc('pedidos_tienda', { p_estado: de || null });
+      if (de !== filtro) return;  // G226: tocaste otra bandeja mientras llegaba esta
+      pedidos = l;
       // G102 🚚 Pedidos que ya tienen etiqueta Chilexpress (para 🖨️).
       if (Cuenta.puede('courier')) try { etiq = new Set(await Cuenta.rpc('courier_con_etiqueta') || []); } catch (e) { /* sin módulo o base vieja */ }
       await bolP;
@@ -231,7 +233,7 @@
       hilos = {};
       try { (await Cuenta.rpc('cfx_hilos_sin_leer', { p_refs: pedidos.filter((p) => p.cliente_id).map((p) => 'pedido:' + p.id) }) || []).forEach((x) => { hilos[x.ref] = x.n; }); } catch (e) { /* sin chat */ }
     }
-    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'pedidos'); $('lista').innerHTML = '<p class="empty">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'pedidos'); if (vistos && ultFiltro === filtro) return; /* G226: se queda lo que ya se veía */ $('lista').innerHTML = '<p class="empty">' + IC('alerta', 'ambar') + Core.esc(e.message) + '</p>'; return; }
     const nuevos = vistos && ultFiltro === filtro ? pedidos.filter((p) => !vistos.has(p.id) && ['pagando', 'en_revision', 'recibido'].includes(p.estado)) : [];
     vistos = vistos || new Set(); ultFiltro = filtro; pedidos.forEach((p) => vistos.add(p.id));
     pintar();
@@ -278,6 +280,8 @@
   }
   function pintar() {
     const l = pedidos;
+    // G226: lo que está abierto (chat a medio escribir, foto del comprobante, claves) sigue abierto cuando la lista se refresca sola.
+    const foco = document.activeElement, abiertos = [...$('lista').querySelectorAll('[data-hilo-de]:not(.hidden), [data-claves-de]:not(.hidden), [data-img]:not(:empty)')];
     $('lista').innerHTML = l.length ? l.map((p) => {
       const sig = p.estado === 'recibido' ? ['preparando'] : p.estado === 'preparando' ? [p.entrega === 'despacho' ? 'en_camino' : 'listo']
         : p.estado === 'listo' || p.estado === 'en_camino' ? ['entregado'] : [];
@@ -335,6 +339,8 @@
           [1, 2, 3, 4, 5].map((n) => '<button type="button" data-cal="' + p.id + '" data-n="' + n + '" aria-label="' + n + ' estrellas">' + IC('estrellaLlena', 'solo') + '</button>').join('') + '</span></div>' : '') +
         '</div>';
     }).join('') : '<p class="empty">' + ({ revisar: 'No hay comprobantes por revisar ' + IC('chispa', 'en'), activos: 'No tienes pedidos pendientes ' + IC('chispa', 'en'), pagando: 'Nadie está pagando ahora', devolver: 'Sin devoluciones pendientes' }[filtro] || 'Sin pedidos') + '</p>';
+    abiertos.forEach((x) => { const k = ['data-hilo-de', 'data-claves-de', 'data-img'].find((a) => x.hasAttribute(a)), n = $('lista').querySelector('[' + k + '="' + x.getAttribute(k) + '"]'); if (n) n.replaceWith(x); });
+    if (foco && foco !== document.activeElement && abiertos.some((x) => x.isConnected && x.contains(foco))) foco.focus({ preventScroll: true });
     montarFx(); if (fx) fx.refrescar();
   }
   $('filtros').onclick = (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f;
@@ -442,7 +448,7 @@
       }
       Cuenta.sb.functions.invoke('enviar').catch(() => {});
       cargar(); Cuenta.contar();
-    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'pedidos'); Core.toast(err.message); }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'pedidos'); Core.toast(err.message); if (b.dataset.bol) b.disabled = false; }  // G226: si el SII falla, se puede reintentar
   };
 
   /* ---------- Cupones (Pro) ---------- */
@@ -499,6 +505,7 @@
     if (!isNaN(meta) && !Cuenta.puede('sellos')) return Core.toast('🎟️ La tarjeta de sellos es de Pro');
     if (!TIENDA) return Core.toast('⚠️ Sin conexión: inténtalo de nuevo');
     try {
+      TIENDA = await Cuenta.rpc('tienda_info', { p_negocio: yo.id }) || TIENDA;  // G226: lo último guardado (si no, volvían los datos de pago de cuando se abrió la página)
       await Cuenta.rpc('set_mi_tienda', { p_datos_pago: TIENDA.datos_pago || '', p_horario: TIENDA.horario || '', p_abierto: TIENDA.abierto !== false,
         p_sellos_meta: isNaN(meta) ? null : meta, p_sellos_premio: $('tPremio').value });
       TIENDA.sellos_meta = isNaN(meta) ? null : meta; TIENDA.sellos_premio = $('tPremio').value;
@@ -508,7 +515,7 @@
   $('cupones').onclick = async (e) => {
     const id = e.target.dataset.c;
     if (!id || !await Core.confirmar('¿Eliminar este cupón?')) return;
-    await Cuenta.rpc('cfx_desc_borrar', { p_id: id }).catch(() => {});
+    try { await Cuenta.rpc('cfx_desc_borrar', { p_id: id }); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'pedidos'); return Core.toast('⚠️ No se borró: ' + err.message); }
     cargarCupones();
   };
 

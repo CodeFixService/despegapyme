@@ -601,10 +601,12 @@
       Core.toast('📋 Copia lista. Toca Editar en la copia para cambiarla.');
     }
     if (a === 'del' && await Core.confirmar('¿Eliminar este diseño?')) {
+      // G226: primero se quita de la tienda (sin señal queda en la bandeja); si no se puede, no se borra aquí.
+      try { await escribir('borrar_publicacion', { p_key: id }, '🗑️ Quitar diseño'); }
+      catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'fichas'); return Core.toast('⚠️ No se borró: ' + err.message); }
       fichas = fichas.filter((x) => x.id !== id);
       if (editId === id) editId = null;
       db.set('fichas', fichas); renderGaleria();
-      Cuenta.rpc('borrar_publicacion', { p_key: id }).catch(() => {});
     }
   };
 
@@ -863,7 +865,9 @@
     const { a, id } = (e.target.closest('button, a') || e.target).dataset;
     if (a === 'del' && await Core.confirmar('¿Eliminar campaña? También se quita de Ofertas de tus clientes.')) {
       const k = campanas.find((x) => x.id === id);
-      if (k && k.notifId) Cuenta.rpc('cancel_notification', { p_id: k.notifId }).catch(() => {});
+      // G226: si el servidor no la cancela, la campaña se enviaría igual: no se borra y se avisa.
+      if (k && k.notifId) try { await Cuenta.rpc('cancel_notification', { p_id: k.notifId }); }
+      catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'fichas'); return Core.toast('⚠️ No se borró: ' + err.message); }
       campanas = campanas.filter((k) => k.id !== id);
       db.set('campanas', campanas); $('envio').hidden = true; renderCampanas();
     }

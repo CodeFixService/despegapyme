@@ -138,6 +138,7 @@
     };
     c.onclick = async (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
+      b.disabled = true;  // G226: dos toques seguidos lo hacían dos veces
       try {
         if (b.dataset.gx === 'prov') {
           await R('proveedor_guardar', { p_id: null, p_nombre: c.querySelector('#gxVn').value, p_tel: c.querySelector('#gxVt').value, p_nota: null });
@@ -149,7 +150,7 @@
           if (!(await Core.confirmar('¿Borrar a ' + (v ? v.nombre : 'este proveedor') + '? Sus productos quedan sin proveedor.'))) return;
           await R('proveedor_borrar', { p_id: b.dataset.borrarv }); return proveedores(z, o);
         }
-      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); } finally { b.disabled = false; }
     };
   }
 
@@ -189,6 +190,7 @@
     };
     c.onclick = async (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
+      b.disabled = true;  // G226: dos toques seguidos lo hacían dos veces
       try {
         if (b.dataset.gx === 'bodega') {
           await R('bodega_guardar', { p_id: null, p_nombre: c.querySelector('#gxBn').value, p_direccion: c.querySelector('#gxBd').value, p_tel: null });
@@ -207,7 +209,7 @@
           if (!(await Core.confirmar('¿Borrar la sucursal ' + nom(b.dataset.borrarb) + '? Lo que tenía vuelve a la principal (no se pierde stock).'))) return;
           await R('bodega_borrar', { p_id: b.dataset.borrarb }); Core.toast('Sucursal borrada'); return sucursales(z, o);
         }
-      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'extras'); Core.toast('⚠️ ' + e.message); } finally { b.disabled = false; }
     };
   }
   // 📣 Promos en la app de tus clientes (núcleo).
