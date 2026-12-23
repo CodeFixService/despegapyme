@@ -196,6 +196,7 @@
     abrir({ id: li.dataset.id, nombre: li.dataset.n, rol: li.dataset.r, bloqueado: false });
   };
 
+  let ultimoId = null;
   async function abrir(c) {
     actual = c;
     bloqueado = !!c.bloqueado;
@@ -210,17 +211,19 @@
     $('bBloquear').textContent = bloqueado ? 'Desbloquear' : 'Bloquear';
     history.replaceState(null, '', '?con=' + c.id);
     $('msgs').innerHTML = '<div class="vacio">Cargando…</div>';
+    ultimoId = null; clearInterval(timer);
     await cargarHilo(true);
+    if (!actual || actual.id !== c.id) return;
     clearInterval(timer);
     timer = setInterval(() => { if (!document.hidden) cargarHilo(false); }, 8000);
     pintarLista();
   }
 
-  let ultimoId = null;
   async function cargarHilo(forzar) {
     if (!actual) return;
-    let ms;
-    try { ms = await Cuenta.rpc('cfx_msg_hilo', { p_otro: actual.id }); } catch (e) { return; }
+    let ms; const de = actual.id, sigue = () => actual && actual.id === de;  // G226: si mientras tanto abriste otro chat, esta respuesta no se pinta ahí
+    try { ms = await Cuenta.rpc('cfx_msg_hilo', { p_otro: de }); } catch (e) { if (sigue()) await pintarCupo(); return; }
+    if (!sigue()) return;
     const last = ms.length ? ms[ms.length - 1].id + (ms[ms.length - 1].leido || '') : '';
     if (!forzar && last === ultimoId) return;
     ultimoId = last;
@@ -240,8 +243,11 @@
     if (admin) { $('tip').innerHTML = 'Como administrador puedes enviar mensajes sin límite.'; $('bEnviar').disabled = false; return; }
     if (bloqueado) { $('tip').innerHTML = 'Bloqueaste esta conversación. Desbloquéala para escribir.'; $('bEnviar').disabled = true; return; }
     // Entre contactos: Free 1 mensaje a la vez, Premium hasta 5. Con tiendas y soporte: 3 (lo decide el servidor).
+    if (!actual) return;
+    const de = actual.id;
     let lim = actual.rol === 'client' && Cuenta.isClient() ? (Cuenta.isPro() ? 5 : 1) : 3, r = lim;
     try { const x = await Cuenta.rpc('cfx_msg_restantes', { p_otro: actual.id }); if (x && x.limite != null) { lim = x.limite; r = x.restantes; } } catch (e) { /* sin red */ }
+    if (!actual || actual.id !== de) return;
     $('bEnviar').disabled = r <= 0;
     $('texto').disabled = r <= 0;
     $('tip').innerHTML = r <= 0
@@ -252,7 +258,7 @@
 
   async function enviar() {
     const txt = $('texto').value.trim();
-    if (!txt || !actual) return;
+    if (!txt || !actual || $('bEnviar').disabled) return;
     $('bEnviar').disabled = true;
     try {
       const r = await Cuenta.rpc('cfx_msg_enviar', { p_para: actual.id, p_texto: txt });

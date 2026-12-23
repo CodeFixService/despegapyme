@@ -1339,6 +1339,8 @@ try {
     const dp = parseInt($('tDescPrem').value, 10) || 0;
     if (dp < 0 || dp > 50) { $('tDescPrem').focus(); return Core.toast('⭐ El descuento Premium va de 0 a 50%'); }
     try {
+      const ya = await Cuenta.rpc('tienda_info', { p_negocio: Cuenta.uid() });  // G226: la tarjeta de sellos pudo cambiar en Pedidos o en otro teléfono
+      if (ya) SELLOS = [ya.sellos_meta ?? null, ya.sellos_premio || ''];
       await Cuenta.rpc('set_desc_premium', { p_pct: dp });
       await Cuenta.rpc('set_mi_rubro', { p_rubro: $('tRubro').value });
       // F33: sin color elegido, la app y la vitrina toman el color del rubro.

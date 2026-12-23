@@ -125,7 +125,11 @@
   const slug = (new URLSearchParams(location.search).get('s') || '').toLowerCase();
   const precio = (n) => '$' + Math.round(Number(n)).toLocaleString('es-CL');
   let t = null;
-  try { t = await Cuenta.rpc('tienda_publica', { p_slug: slug }); } catch (e) { t = null; }
+  // G226: sin señal no es "tienda no encontrada": se avisa y se reintenta solo.
+  for (;;) {
+    try { t = await Cuenta.rpc('tienda_publica', { p_slug: slug }); break; }
+    catch (e) { $('cargando').textContent = '📴 No pudimos cargar la tienda. Revisa tu conexión: lo intentamos de nuevo en unos segundos.'; await new Promise((ok) => setTimeout(ok, 5000)); }
+  }
   $('cargando').classList.add('hidden');
   if (!t) { $('noExiste').classList.remove('hidden'); return; }
   // Con cuenta de esta tienda: directo a su app.
@@ -169,8 +173,12 @@
     new Date(x.f).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + precio(x.total) + '</span><span>›</span></a></li>').join('');
 
   /* ---------- Catálogo con fotos (guardadas en el celular) ---------- */
-  let items = [];
-  try { items = await Cuenta.rpc('catalogo_publico', { p_slug: slug }); } catch (e) { items = []; }
+  let items = [], sinItems = false;  // sinItems (G226): no llegaron por la conexión; no se toca el carrito guardado y se reintenta
+  try { items = await Cuenta.rpc('catalogo_publico', { p_slug: slug }) || []; } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 't'); sinItems = true; }
+  const otraVez = async () => {
+    try { items = await Cuenta.rpc('catalogo_publico', { p_slug: slug }) || []; sinItems = false; pintar(); pintarCarro(); cargarFotos(); } catch (e) { setTimeout(otraVez, 5000); }
+  };
+  if (sinItems) setTimeout(otraVez, 5000);
   // G209 c 📦 Encargos (núcleo CFX_ENCARGOS · módulo 'encargos'): "¿No encuentras lo que buscas? Encárgalo" + tus encargos. Sin el módulo no sale nada.
   const encargos = () => window.CFX_ENCARGOS && CFX_ENCARGOS.publico($('cEncargos'), { rpc: (f, x) => Cuenta.rpc(f, x), llave: t.id });
   if (window.CFX_ENCARGOS) encargos(); else addEventListener('load', encargos);
@@ -224,7 +232,7 @@
       (i.disponible != null && i.disponible <= 3 ? '<span class="pill ' + (i.disponible ? 'warn' : 'bad') + '" style="align-self:flex-start">' + (i.disponible ? 'Quedan ' + i.disponible : 'Agotado') + '</span>' : '') +
       '<div class="acc">' + (i.disponible === 0 ? '<button class="alt" disabled style="width:100%">Agotado</button>' : '<button class="ok" style="width:100%" data-add="' + Core.esc(i.clave) + '">' + IC('mas') + 'Agregar</button>') +
       '<a class="btn alt" href="../apps/mensajes/?con=' + encodeURIComponent(t.id) + '&txt=' + encodeURIComponent(i.disponible === 0 ? 'Hola, ¿cuándo vuelve a llegar ' + conCod(i) + '?' : 'Hola, me interesa: ' + conCod(i)) + '">' + IC('chat') + (i.disponible === 0 ? '¿Cuándo llega?' : 'Preguntar') + '</a>' + '</div></div>').join('')
-      : '<p class="empty" style="grid-column:1/-1">' + (items.length ? 'Sin resultados' : 'La tienda aún no publica productos.') + '</p>';
+      : '<p class="empty" style="grid-column:1/-1">' + (items.length ? 'Sin resultados' : sinItems ? '📴 No pudimos cargar los productos. Revisa tu conexión: lo intentamos de nuevo en unos segundos.' : 'La tienda aún no publica productos.') + '</p>';
   }
   if ($('buscar')) $('buscar').oninput = pintar;
   // G209 d 📋 la ficha de un producto se trae recién al abrirla.
@@ -291,7 +299,7 @@
   }
   addEventListener('load', () => carroFlotante(carroUlt[0], carroUlt[1]));
   function pintarCarro() {
-    carro = carro.filter((l) => l.cant > 0 && itemDe(l));
+    carro = carro.filter((l) => l.cant > 0 && (sinItems || itemDe(l)));
     mem.set('carro', carro);
     const n = carro.reduce((s, l) => s + l.cant, 0);
     $('barra').classList.toggle('hidden', !n || !$('v-pedido').classList.contains('hidden'));
