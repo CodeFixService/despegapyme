@@ -418,7 +418,7 @@
       ? [['tienda', 'bolsa', 'Tienda', 'apps/catalogo/'], ['pedidos', 'paquete', 'Pedidos', 'apps/catalogo/?v=pedidos'],
          ['chat', 'chat', 'Chat', 'apps/mensajes/'], ['caja', 'caja', 'Caja', 'apps/caja/'], ['cuenta', 'usuarios', 'Cuenta', '#cuenta']]
       : a.role === 'equipo'
-        ? [['hoy', 'grafico', 'Hoy', ''], ['caja', 'caja', 'Caja', 'apps/caja/'], ['pedidos', 'paquete', 'Pedidos', 'apps/pedidos/'], ['chat', 'chat', 'Chat', 'apps/mensajes/']]
+        ? [['hoy', 'grafico', 'Hoy', ''], ['caja', 'caja', 'Caja', 'apps/caja/'], ['pedidos', 'paquete', 'Pedidos', 'apps/pedidos/'], ['chat', 'chat', 'Chat', 'apps/mensajes/'], ['mas', 'ajustes', 'Más', '#ajustes']]
         : [['hoy', 'grafico', 'Hoy', ''], ['caja', 'caja', 'Caja', 'apps/caja/'], ['pedidos', 'paquete', 'Pedidos', 'apps/pedidos/'],
            ['fichas', 'paleta', 'Diseños', 'apps/fichas/'], ['mas', 'ajustes', 'Más', '#ajustes']];
     let n = document.querySelector('nav.tabs.abajo');
@@ -428,7 +428,7 @@
       (k === 'chat' || k === 'pedidos' || k === 'mas' ? '<span class="badge" hidden></span>' : '') + '</a>').join('');
     // Barra común del núcleo: [principal][principal][ + ][principal][Más]
     global.CFX_BARRA = a.role === 'client' ? { orden: ['pedidos', 'chat', '+', 'caja', 'cuenta'], plus: 'tienda' }
-      : a.role === 'equipo' ? { orden: ['hoy', 'pedidos', '+', 'chat'], plus: 'caja' } : { orden: ['hoy', 'pedidos', '+', 'fichas', 'mas'], plus: 'caja' };
+      : a.role === 'equipo' ? { orden: ['hoy', 'pedidos', '+', 'chat', 'mas'], plus: 'caja' } : { orden: ['hoy', 'pedidos', '+', 'fichas', 'mas'], plus: 'caja' };
     if (global.CodeFixBarra) { delete n.dataset.cfx; global.CodeFixBarra.montar(); }
     // Arriba solo la campana (la cabecera común del núcleo la ordena); los mensajes van en la barra o en "Más" (con su número).
     const h = document.querySelector('header.top');

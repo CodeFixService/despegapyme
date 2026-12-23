@@ -343,5 +343,5 @@ body.sin-cupones.sin-sellos [data-v=cupones], body.sin-cupones .m-cupones, body.
 /* G156: pestañas de arriba (Caja, Diseños…) con 4 o menos: caben todas, sin correrse a los lados (ícono arriba, texto abajo en celular). */
 @media (max-width: 520px) {
   nav.tabs.sub:not(:has(> button:nth-of-type(5))) { overflow-x: hidden !important; gap: 6px; }
-  nav.tabs.sub:not(:has(> button:nth-of-type(5))) > button { flex: 1 1 0 !important; min-width: 0 !important; flex-direction: column !important; gap: 2px !important; padding: 6px 2px !important; font-size: 12px !important; border-radius: 14px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav.tabs.sub:not(:has(> button:nth-of-type(5))) > button { flex: 1 1 0 !important; min-width: 0 !important; flex-direction: column !important; gap: 2px !important; padding: 6px 2px !important; font-size: clamp(11px, 3.4vw, 12px) !important; letter-spacing: -.01em; border-radius: 14px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }

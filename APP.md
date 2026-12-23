@@ -146,3 +146,4 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 - G217 🧹 (7.87 · bd 6.29 · núcleo 4.22 · función sin cambio) CFX_ERRORES.falla en los catch que muestran un mensaje. Prueba: SaaS/pruebas/g217p3.js.
 - G216 🙈 (7.86 · bd 6.29 · núcleo 4.21 · función sin cambio) Módulos ocultos de fábrica: 📋 ficha y 📅 arriendos (no calzan aquí; no se borran). supabase/instalar.sql → cfx_modulos_ocultos_fabrica. Quien los tiene o usó los sigue viendo; se muestran en CM → 🧩 Módulos → 👁️. Prueba: SaaS/pruebas/g216p2.js.
 - G225 2/6 🧹 (sin subir versión): al eliminar la cuenta o el negocio, el núcleo limpia sus cfx_* (`cfx_cuenta_borrar`). Se conservan pagos y boletas. Prueba: SaaS/pruebas/g225p2.js.
+- G225 3/6 (sin subir versión): el equipo tiene ☰ Más en la barra (sin Mi tienda, PRO ni módulos apagados) · cliente sin Asistente · "Mi Caja" abre siempre · rubro propio se conserva · arreglos a 320 px. Prueba: SaaS/pruebas/g225p3.js.

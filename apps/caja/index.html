@@ -70,7 +70,7 @@
   .pago button { padding: 10px 4px; font-size: 13px; }
   /* Celular angosto (320 px): ícono arriba del texto en los medios de pago y precio en su propia fila (placeholders enteros). */
   @media (max-width: 360px) { .pago button { flex-direction: column; gap: 2px; padding: 8px 2px; } .fila-precio { flex-wrap: wrap; } .fila-precio > :first-child { flex-basis: 100%; } }
-  .pago button:not(.on) { background: var(--brand-soft); color: var(--brand); box-shadow: none; }
+  .pago button:not(.on) { background: var(--brand-soft); color: color-mix(in srgb, var(--brand) 62%, var(--text)); box-shadow: none; }
   #bCobrar { width: 100%; padding: 16px; font-size: 18px; margin-top: 12px; }
   .vuelto { font-size: 14px; color: var(--muted); margin-top: 6px; }
   .otroForm { border: 1px dashed var(--brand-line); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px; background: var(--card); }

@@ -31,9 +31,9 @@
   .ped .total { font-size: 20px; font-weight: 800; }
   .ped .acc { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
   .ped .acc > * { flex: 1 1 120px; white-space: nowrap; }  /* 0.4: todos de una línea → mismo alto */
-  .est-recibido { background: color-mix(in srgb, #3b82f6 16%, transparent); color: #2563eb; border-color: transparent; }
-  .est-preparando, .est-listo, .est-en_camino { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #d97706; border-color: transparent; }
-  .est-entregado { background: color-mix(in srgb, #10b981 16%, transparent); color: #059669; border-color: transparent; }
+  .est-recibido { background: color-mix(in srgb, #3b82f6 16%, transparent); color: color-mix(in srgb, #3b82f6 62%, var(--text)); border-color: transparent; }
+  .est-preparando, .est-listo, .est-en_camino { background: color-mix(in srgb, #f59e0b 18%, transparent); color: color-mix(in srgb, #d97706 62%, var(--text)); border-color: transparent; }
+  .est-entregado { background: color-mix(in srgb, #10b981 16%, transparent); color: color-mix(in srgb, #059669 62%, var(--text)); border-color: transparent; }
   .est-cancelado { background: var(--line); }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
   .kpis .card { margin: 0; text-align: center; }

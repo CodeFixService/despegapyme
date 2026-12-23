@@ -32,6 +32,7 @@
   .lista { overflow-y: auto; background: var(--card); border-right: 1px solid var(--line); min-width: 0; }
   .lista .top2 .cfx-fx { margin: 0; }
   .lista .top2 #bNuevo { height: 44px; }
+  @media (max-width: 380px) { .lista .top2 { flex-wrap: wrap; } .lista .top2 #fxMsg { flex: 1 1 100% !important; } .lista .top2 #bNuevo { width: 100%; } }  /* G225: el buscador quedaba de una letra */
   .lista .top2 { display: flex; align-items: flex-start; gap: 8px; padding: 12px; position: sticky; top: 0; background: var(--card); border-bottom: 1px solid var(--line); z-index: 1; }
   .conv { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
   .conv:hover, .conv.on { background: var(--brand-soft); }
