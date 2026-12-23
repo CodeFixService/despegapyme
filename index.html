@@ -187,7 +187,7 @@
   </section>
 
   <!-- Con sesión: inicio -->
-  <section id="v-home" class="hidden">
+  <section id="v-home" class="hidden cfx-llegan">
     <div class="card hola">
       <div class="avatar" id="avatar">C</div>
       <div style="min-width:0"><h2 id="hola"></h2><p class="muted" id="estadoPlan"></p>
@@ -212,7 +212,7 @@
       <div class="card hidden" id="hoyRecuperar"><h2><span class="ic-e"><svg><use href="#ic-lupa"/></svg></span>Para vender más</h2><p class="muted" id="hoyRecuperarC" style="margin-top:-4px"></p><div id="hoyRecuperarL"></div></div>
       <div id="hoySinMedio"></div>
       <div class="card hidden" id="hoyFalta" data-cfx-guia-propia><div class="row" style="align-items:center;margin:0 0 6px"><h2 style="flex:2;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="ic-e"><svg><use href="#ic-cohete"/></svg></span>Tu tienda en 5 minutos</h2><button type="button" class="alt small" id="hoyFaltaX" aria-label="Ocultar hasta tu próximo inicio de sesión" style="flex:none;min-width:40px"><span class="ic-e solo"><svg><use href="#ic-cerrar"/></svg></span></button></div><div class="t5"><div class="t5b"><i id="hoyFaltaB"></i></div><b id="hoyFaltaN"></b></div><ul class="list" id="hoyFaltaL"></ul></div>
-      <div class="card hidden" id="hoyTienda"><h2><span class="ic-e"><svg><use href="#ic-enlace"/></svg></span>Tu tienda</h2>
+      <div class="card hidden cfx-tras" id="hoyTienda"><h2><span class="ic-e"><svg><use href="#ic-enlace"/></svg></span>Tu tienda</h2>
         <p class="muted" style="margin-top:0">Compártela en WhatsApp o Instagram, o imprime el QR. Sin cuenta piden desde ahí; con cuenta entran directo a su app.</p>
         <input id="hoyLink" readonly aria-label="Link de tu tienda">
         <div class="btns"><button class="small" id="hoyCompartir" type="button"><span class="ic-e"><svg><use href="#ic-compartir"/></svg></span>Compartir</button><button class="small alt" id="hoyQR" type="button">QR</button>
@@ -223,13 +223,13 @@
       </div>
     </div>
 
-    <a class="card upsell mini hidden" id="cProMini" href="#plan">
+    <a class="card upsell mini hidden cfx-tras" id="cProMini" href="#plan">
       <span style="font-size:26px"><span class="ic-e oro solo"><svg><use href="#ic-estrella"/></svg></span></span>
       <div class="grow"><b id="miniTitulo">Hazte Premium</b><div class="muted" id="miniTxt">Ofertas exclusivas, precios especiales y más.</div></div>
       <span style="font-size:22px">›</span>
     </a>
 
-    <div class="card avisoPush hidden" id="cPush" data-cfx-push>
+    <div class="card avisoPush hidden cfx-tras" id="cPush" data-cfx-push>
       <h2><span class="ic-e"><svg><use href="#ic-campana"/></svg></span>Activa las notificaciones</h2>
       <p class="muted">Así te llegan los avisos, pedidos y mensajes aunque tengas la app cerrada.</p>
       <div class="btns"><button id="bPush">Activar notificaciones</button></div>
@@ -557,7 +557,9 @@ try {
     cargarInbox();
     Cuenta.revisarActualizacion();
     if (acc.role === 'user') cargarTienda(acc);
-    if (acc.role !== 'client') cargarHoy(acc);
+    // G227 🚀 Lo de más abajo (.cfx-tras) se muestra cuando ya llegó lo de arriba: no salta bajo el dedo.
+    const llego = () => $('v-home').classList.remove('cfx-llegan');
+    if (acc.role !== 'client') cargarHoy(acc).finally(llego); else llego();
     if (acc.role === 'user') { cargarLinks(); cargarMp(); cargarFlow(); cargarBoleta(); cargarEquipo(); cargarRedes(); }
     cargarPagos();
     // Núcleo (pagos.js): tienda nueva que debe su primer pago → pantalla de activación.
