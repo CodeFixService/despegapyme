@@ -72,9 +72,11 @@
   function registerSW(rootPath) {
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
     // La app no se actualiza sola: ver Cuenta.revisarActualizacion() (botón "Actualizar").
-    navigator.serviceWorker.register(rootPath + 'sw.js', { scope: rootPath, updateViaCache: 'none' })
+    const poner = () => navigator.serviceWorker.register(rootPath + 'sw.js', { scope: rootPath, updateViaCache: 'none' })
       .then((reg) => reg.update())
       .catch(() => {});
+    // G227: la primera vez baja la app completa (~700 KB): parte 3 s después de cargar la página, para no competir con los datos.
+    if (navigator.serviceWorker.controller) poner(); else if (document.readyState === 'complete') setTimeout(poner, 3000); else addEventListener('load', () => setTimeout(poner, 3000), { once: true });
   }
 
   async function askNotify() {
@@ -323,7 +325,7 @@
 
   // Pie de página con la marca (solo "CodeFix") en todas las pantallas.
   // Versión visible al pie de cada pantalla (para saber si el celular ya se actualizó).
-  const APP_VERSION = '7.95';
+  const APP_VERSION = '7.96';
 
   function marca() {
     const cfg = global.CFX_CONFIG || {};

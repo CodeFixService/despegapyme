@@ -101,6 +101,7 @@
       clientes: async () => ((await R('my_clients')) || []).map((x) => ({ cuenta: x.id, nombre: x.nombre || x.email, whatsapp: x.telefono || '', correo: x.email || '' })),
       productos: async () => {
         const [prods, vt] = await Promise.all([R('catalog_of', { p_negocio: neg }), R('catalogo_venta_negocio', { p_negocio: neg }).catch(() => [])]);
+        if (window.CFX_TARDE) await CFX_TARDE.traer('pagos');  // CFX_TIPO
         const tipoDe = {}; (vt || []).forEach((x) => { tipoDe[x.clave] = x.tipo; });
         return (prods || []).filter((p) => p.client_key || p.clave).map((p) => { const k = p.client_key || p.clave;
           return { clave: k, nombre: p.nombre, precio: p.precio, tipo: tipoDe[k] || (window.CFX_TIPO ? CFX_TIPO.de(p) : 'producto') }; });

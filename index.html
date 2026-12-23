@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#2563eb">
 <meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://gilsamacgappycibcqhq.supabase.co" crossorigin>
 <title>Despega Pyme</title>
 <meta name="description" content="Despega Pyme, de CodeFix (Chile): tienda en línea, caja y pedidos para pymes. Ingresa con tu cuenta de Despega Pyme.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,12 +16,21 @@
 <link rel="stylesheet" href="shared/core.css">
 <link rel="stylesheet" href="shared/tema.css">
 <script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
+<script>
+// G227 🚀 Lo que esta pantalla pide siempre al abrir sale al tiro, mientras carga el resto (núcleo adelanto.js; solo lecturas).
+window.CFX_PIDE = { sesion: 'cfx-auth', lista: (id) => {
+  let c = {}; try { c = JSON.parse(localStorage.getItem('cfx:cuenta')) || {}; } catch (e) { /* nada */ }
+  if (c.id !== id || !/^(user|equipo)$/.test(c.role) || c.is_admin || /[?&](qr|volver|cliente)=/.test(location.search)) return [];  // al cliente y al admin los manda a otra página
+  return ['my_account', 'marca_publica', 'cfx_modulos*', 'textos?select=clave,valor', 'cfx_msg_sin_leer*', 'hoy_negocio*', 'my_inbox*', 'cfx_analisis_mio'].concat(c.role === 'user' ? ['cfx_pago_estado', 'admin_id'] : [], c.role === 'user' ? [['tienda_info', { p_negocio: id }]] : []);
+} };
+</script>
 <script defer fetchpriority="high" src="shared/errores.js"></script>
 <script defer fetchpriority="high" src="shared/cola.js"></script>
 <script defer fetchpriority="high" src="shared/equipos.js"></script>
 <script defer fetchpriority="high" src="shared/seguro.js"></script>
 <script defer fetchpriority="high" src="shared/carga.js"></script>
 <script defer fetchpriority="high" src="shared/humano.js"></script>
+<script defer fetchpriority="high" src="shared/tarde.js" data-falta="pagos vitrina respaldo modulos"></script>
 <script defer fetchpriority="high" src="shared/iconos.js"></script><!-- QA 1.2: en el <head>, así CodeFixIconos.ic() existe para el script de la página -->
 <script defer fetchpriority="high" src="shared/core.js"></script>
 <script defer fetchpriority="high" src="shared/despacho.js"></script>
@@ -187,7 +197,7 @@
   </section>
 
   <!-- Con sesión: inicio -->
-  <section id="v-home" class="hidden">
+  <section id="v-home" class="hidden cfx-llegan">
     <div class="card hola">
       <div class="avatar" id="avatar">C</div>
       <div style="min-width:0"><h2 id="hola"></h2><p class="muted" id="estadoPlan"></p>
@@ -212,7 +222,7 @@
       <div class="card hidden" id="hoyRecuperar"><h2><span class="ic-e"><svg><use href="#ic-lupa"/></svg></span>Para vender más</h2><p class="muted" id="hoyRecuperarC" style="margin-top:-4px"></p><div id="hoyRecuperarL"></div></div>
       <div id="hoySinMedio"></div>
       <div class="card hidden" id="hoyFalta" data-cfx-guia-propia><div class="row" style="align-items:center;margin:0 0 6px"><h2 style="flex:2;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="ic-e"><svg><use href="#ic-cohete"/></svg></span>Tu tienda en 5 minutos</h2><button type="button" class="alt small" id="hoyFaltaX" aria-label="Ocultar hasta tu próximo inicio de sesión" style="flex:none;min-width:40px"><span class="ic-e solo"><svg><use href="#ic-cerrar"/></svg></span></button></div><div class="t5"><div class="t5b"><i id="hoyFaltaB"></i></div><b id="hoyFaltaN"></b></div><ul class="list" id="hoyFaltaL"></ul></div>
-      <div class="card hidden" id="hoyTienda"><h2><span class="ic-e"><svg><use href="#ic-enlace"/></svg></span>Tu tienda</h2>
+      <div class="card hidden cfx-tras" id="hoyTienda"><h2><span class="ic-e"><svg><use href="#ic-enlace"/></svg></span>Tu tienda</h2>
         <p class="muted" style="margin-top:0">Compártela en WhatsApp o Instagram, o imprime el QR. Sin cuenta piden desde ahí; con cuenta entran directo a su app.</p>
         <input id="hoyLink" readonly aria-label="Link de tu tienda">
         <div class="btns"><button class="small" id="hoyCompartir" type="button"><span class="ic-e"><svg><use href="#ic-compartir"/></svg></span>Compartir</button><button class="small alt" id="hoyQR" type="button">QR</button>
@@ -223,13 +233,13 @@
       </div>
     </div>
 
-    <a class="card upsell mini hidden" id="cProMini" href="#plan">
+    <a class="card upsell mini hidden cfx-tras" id="cProMini" href="#plan">
       <span style="font-size:26px"><span class="ic-e oro solo"><svg><use href="#ic-estrella"/></svg></span></span>
       <div class="grow"><b id="miniTitulo">Hazte Premium</b><div class="muted" id="miniTxt">Ofertas exclusivas, precios especiales y más.</div></div>
       <span style="font-size:22px">›</span>
     </a>
 
-    <div class="card avisoPush hidden" id="cPush" data-cfx-push>
+    <div class="card avisoPush hidden cfx-tras" id="cPush" data-cfx-push>
       <h2><span class="ic-e"><svg><use href="#ic-campana"/></svg></span>Activa las notificaciones</h2>
       <p class="muted">Así te llegan los avisos, pedidos y mensajes aunque tengas la app cerrada.</p>
       <div class="btns"><button id="bPush">Activar notificaciones</button></div>
@@ -415,6 +425,7 @@
   <a class="ayuda hidden" id="bAyuda" href="#" aria-label="Ayuda"><span class="ic-e solo"><svg><use href="#ic-ayuda"/></svg></span></a>
 </main>
 <script defer fetchpriority="high" src="shared/config.js"></script>
+<script defer fetchpriority="high" src="shared/adelanto.js"></script>
 <script defer fetchpriority="high" src="shared/vendor/supabase.js"></script>
 <script defer fetchpriority="high" src="shared/cuenta.js"></script>
 <script defer fetchpriority="high" src="shared/qr.js"></script>
@@ -438,6 +449,7 @@ try {
     const a = Cuenta.account, negocio = a && (a.role === 'user' || a.role === 'equipo'), cli = a && a.role === 'client';
     $('bAjustes').classList.toggle('hidden', v !== 'v-home' || negocio || cli);
     $('bVolver').classList.toggle('hidden', v !== 'v-ajustes' || negocio || cli);
+    if (a && v === 'v-ajustes') cargarAjustes();
     if (a && (v === 'v-home' || v === 'v-ajustes')) Cuenta.nav(a.role === 'client' ? 'cuenta' : v === 'v-ajustes' ? 'mas' : 'hoy');
   };
   // #ajustes, #plan (o #premium) abren Ajustes.
@@ -556,10 +568,9 @@ try {
     irAVista();
     cargarInbox();
     Cuenta.revisarActualizacion();
-    if (acc.role === 'user') cargarTienda(acc);
-    if (acc.role !== 'client') cargarHoy(acc);
-    if (acc.role === 'user') { cargarLinks(); cargarMp(); cargarFlow(); cargarBoleta(); cargarEquipo(); cargarRedes(); }
-    cargarPagos();
+    // G227 🚀 Lo de más abajo (.cfx-tras) se muestra cuando ya llegó lo de arriba: no salta bajo el dedo.
+    const llego = () => $('v-home').classList.remove('cfx-llegan');
+    if (acc.role !== 'client') cargarHoy(acc).finally(llego); else llego();
     // Núcleo (pagos.js): tienda nueva que debe su primer pago → pantalla de activación.
     // Núcleo (ayuda.js): cabecera común, guía para partir, chat con soporte y términos.
     Cuenta.cabecera(acc, './');
@@ -607,6 +618,17 @@ try {
   };
 
   let MODT = null;
+  // G227 🚀 Lo de Ajustes (tienda, pagos, despacho, boleta, equipo, redes, plan y módulos: ~14 pedidos) se pide 1 vez, al abrir Ajustes o una de sus hojas; antes, en cada apertura del Inicio.
+  let AJ = '';
+  function cargarAjustes() {
+    const acc = Cuenta.account; if (!acc || AJ === acc.id) return; AJ = acc.id;
+    if (acc.role === 'user') {
+      cargarTienda(acc); cargarLinks(); cargarMp(); cargarFlow(); cargarBoleta(); cargarEquipo(); cargarRedes();
+      Despacho.editor($('despachoBody'), (f, x) => Cuenta.rpc(f, x), { courier: true });
+      if (MODT) MODT.cargar();
+    }
+    cargarPagos();
+  }
   // Módulos que esta tienda ve encendidos (cfx_modulos), para armar el Más. Sin red o lento: se arma igual con lo que trae la cuenta.
   let MODG = {};
   const conMods = async (acc) => { if (window.CFX_MODULOS_TIENDA) CFX_MODULOS_TIENDA.puede = (k) => Cuenta.puede(k); if (acc && acc.role !== 'client') MODG = (await Promise.race([Cuenta.modulos(), new Promise((r) => setTimeout(r, 2500))])) || {}; return acc; };
@@ -637,7 +659,6 @@ try {
     $('titulo').textContent = cliente && acc.negocio ? acc.negocio : (acc.role === 'equipo' ? (acc.negocio || 'Despega Pyme') : (acc.empresa || 'Despega Pyme'));
     const dueno = acc.role === 'user';
     ['cTienda', 'cLinks', 'cDespacho', 'cBoleta', 'cDominio', 'cEquipo', 'cRespaldo'].forEach((id) => $(id).classList.toggle('hidden', !dueno));
-    if (dueno && !$('despachoBody').dataset.listo) { $('despachoBody').dataset.listo = '1'; Despacho.editor($('despachoBody'), (f, x) => Cuenta.rpc(f, x), { courier: true }); }
     $('cPlan').classList.toggle('hidden', acc.role === 'equipo');
     $('cProMini').classList.toggle('hidden', true);
     $('cMiCaja').classList.toggle('hidden', true); // G156: el cliente la tiene en su menú (Tu tienda)
@@ -678,6 +699,7 @@ try {
         // G141 a 🔗 Mis redes (núcleo vitrina.js): pega el link → botón con ícono en tu tienda. Las de antes (Mi vitrina) se muestran hasta guardar.
         dueno && window.CodeFixVitrina && CodeFixVitrina.redes && { k: 'misredes', ico: '🔗', t: 'Mis redes', d: 'Instagram, TikTok… con ícono en tu tienda', grupo: 'Tu tienda', abrir: async (z) => {
           let p = {}; try { p = ((await Cuenta.rpc('tienda_info', { p_negocio: acc.id })) || {}).perfil || {}; } catch (e) { /* sin red */ }
+          if (window.CFX_TARDE) await CFX_TARDE.traer('vitrina');
           CodeFixVitrina.redes.editor(z, { rpc: (f, x) => Cuenta.rpc(f, x), viejas: CodeFixVitrina.redes.deViejas(p) }); } },
         // G205 c ⭐ Reseñas en Google (núcleo CFX_RESENAS · módulo 'resenas'): el cliente que califica con 4-5 ★ recibe el link.
         dueno && window.CFX_RESENAS && { k: 'resenas', ico: '⭐', t: 'Reseñas en Google', d: 'Al cliente feliz le pedimos su reseña', grupo: 'Vender más', ...mod('resenas'),
@@ -707,6 +729,7 @@ try {
         cliente && { k: 'mute', ico: '🔕', t: 'Ofertas de la tienda', d: 'Silenciar ofertas', grupo: 'Configuración', nodo: $('cMute') },
         dueno && { k: 'respaldo', ico: '💾', t: 'Respaldo de mi tienda', d: 'Excel con todo', grupo: 'Configuración', nodo: $('cRespaldo') }
       ].filter((x) => x && !(equipo && x.apagado));  // G225: al equipo no se le ofrecen módulos apagados (los activa el dueño)
+      L.forEach((x) => { if (x.nodo) x.abrir = cargarAjustes; });  // G227: hoja abierta directo (buscador, link #…)
       MENU_O = window.CFX_MENU.montar(caja, L, { perfil: { alGuardar: () => pintar(Cuenta.account), mejorar: () => { Core.toast('⭐ Elegir colores e ícono es de Premium'); MENU_O.abrir('premium'); } }, buscar: cliente ? $('busUni') : null, buscarEn: ['Configuración'], categorias: dueno, ia: cliente ? false : undefined, pro: equipo ? false : undefined, nombres: { negocio: 'Tu tienda' } });  // G207 🗂️ categorías universales (solo el dueño) · G203 #25 🔎 una sola barra, arriba de las pestañas del menú (cliente: su buscador universal; negocio: Buscar en ajustes)
       if (enAjustes()) irAVista();
     }
@@ -736,7 +759,7 @@ try {
     if (dueno && acc.mods && window.CFX_MODULOS_TIENDA) {
       // Al probar o comprar, la app se recarga para prender los botones del módulo.
       if (!MODT) MODT = CFX_MODULOS_TIENDA.montar($('modTienda'), { rpc: (f, a) => Cuenta.rpc(f, a), alCambiar: () => setTimeout(() => location.reload(), 1500) });
-      MODT.cargar();
+      if (AJ) MODT.cargar();
     }
     $('planActual').textContent = acc.is_admin ? 'Administrador general: tienes todo activado.'
       : acc.is_pro ? '⭐ ' + plan + '. ¡Gracias por tu apoyo!' : 'Tu plan actual: ' + plan + '.';
@@ -783,7 +806,7 @@ try {
       '🎨 Todas las plantillas, tus colores y respaldo diario en la nube', '🧩 Pagas menos en todos los módulos (chat, cupones, estadísticas, equipo…)']
       .map(featLi).join('');
     // G198 ⭐ Mi plan universal (núcleo premium.js → CFX_PLAN): tu plan · Free y Pro lado a lado · abajo 🧩 Módulos (cModulos). Igual en las 6 apps.
-    if (window.CFX_PLAN && !acc.is_admin) {
+    if (window.CFX_PLAN && !acc.is_admin && AJ) {  // G227: pregunta los precios; solo se ve en Ajustes → Mi plan (cargarPagos lo pinta al abrir)
       ['planActual', 'planFree', 'cPro'].forEach((i) => $(i).classList.add('hidden'));
       const fe = [...$('proFeat').querySelectorAll('li')].map((li) => li.textContent);
       CFX_PLAN.pintar($('planUni'), { rpc: (f, a) => Cuenta.rpc(f, a), plan: acc.is_pro ? 'premium' : 'free', hasta: acc.pro_until, nombre: cliente ? 'Premium' : 'Pro', alPagar: cargarPagos,
@@ -1293,6 +1316,7 @@ try {
       const t = await Cuenta.rpc('tienda_info', { p_negocio: acc.id });
       if (!t) return;
       $('tPago').value = t.datos_pago || ''; $('tHorario').value = t.horario || '';
+      if (window.CFX_TARDE) await CFX_TARDE.traer('vitrina');
       // G117: horario por días y datos de banco por campos (núcleo vitrina.js); el texto se sigue guardando igual.
       if (CodeFixVitrina.horario) { CodeFixVitrina.horario($('tHorario')); CodeFixVitrina.transferencia($('tPago')); }
       $('tAbierto').checked = t.abierto !== false;
@@ -1505,7 +1529,7 @@ try {
   $('bSalir').onclick = async () => { await Cuenta.signOut(); location.replace('./'); };
   $('bVerif').onclick = () => CFX_VERIFICAR.abrir({ rpc: (f, a) => Cuenta.rpc(f, a) });
   $('bRespaldo').onclick = async () => {
-    try { CFX_RESPALDO.excel('respaldo-' + (Cuenta.account.empresa || 'tienda'), await Cuenta.rpc('mi_respaldo')); Core.toast('Respaldo descargado'); }
+    try { await CFX_RESPALDO.excel('respaldo-' + (Cuenta.account.empresa || 'tienda'), await Cuenta.rpc('mi_respaldo')); Core.toast('Respaldo descargado'); }
     catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
   $('bEliminar').onclick = async () => {
@@ -1529,16 +1553,12 @@ try {
 <script defer fetchpriority="high" src="shared/auto.js"></script>
 <script defer fetchpriority="high" src="shared/fotos.js"></script>
 <script defer fetchpriority="high" src="shared/voz.js"></script>
-<script defer fetchpriority="high" src="shared/respaldo.js"></script>
-<script defer fetchpriority="high" src="shared/pagos.js"></script>
-<script defer fetchpriority="high" src="shared/modulos.js"></script>
 <script defer fetchpriority="high" src="shared/extras.js"></script>
 <script defer fetchpriority="high" src="shared/verificar.js"></script>
 <script defer fetchpriority="high" src="shared/premium.js"></script>
 <script defer fetchpriority="high" src="shared/ayuda.js"></script>
 <script defer fetchpriority="high" src="shared/tour.js"></script>
 <script defer fetchpriority="high" src="shared/datos.js"></script>
-<script defer fetchpriority="high" src="shared/vitrina.js"></script>
 <script defer fetchpriority="high" src="shared/ui.js"></script>
 <script defer fetchpriority="high" src="shared/filtro.js"></script>
 <script defer fetchpriority="high" src="shared/limpiar.js"></script>
