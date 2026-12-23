@@ -21,6 +21,7 @@
 <script defer fetchpriority="high" src="shared/seguro.js"></script>
 <script defer fetchpriority="high" src="shared/carga.js"></script>
 <script defer fetchpriority="high" src="shared/humano.js"></script>
+<script defer fetchpriority="high" src="shared/tarde.js" data-falta="pagos vitrina respaldo modulos"></script>
 <script defer fetchpriority="high" src="shared/iconos.js"></script><!-- QA 1.2: en el <head>, así CodeFixIconos.ic() existe para el script de la página -->
 <script defer fetchpriority="high" src="shared/core.js"></script>
 <script defer fetchpriority="high" src="shared/despacho.js"></script>
@@ -680,6 +681,7 @@ try {
         // G141 a 🔗 Mis redes (núcleo vitrina.js): pega el link → botón con ícono en tu tienda. Las de antes (Mi vitrina) se muestran hasta guardar.
         dueno && window.CodeFixVitrina && CodeFixVitrina.redes && { k: 'misredes', ico: '🔗', t: 'Mis redes', d: 'Instagram, TikTok… con ícono en tu tienda', grupo: 'Tu tienda', abrir: async (z) => {
           let p = {}; try { p = ((await Cuenta.rpc('tienda_info', { p_negocio: acc.id })) || {}).perfil || {}; } catch (e) { /* sin red */ }
+          if (window.CFX_TARDE) await CFX_TARDE.traer('vitrina');
           CodeFixVitrina.redes.editor(z, { rpc: (f, x) => Cuenta.rpc(f, x), viejas: CodeFixVitrina.redes.deViejas(p) }); } },
         // G205 c ⭐ Reseñas en Google (núcleo CFX_RESENAS · módulo 'resenas'): el cliente que califica con 4-5 ★ recibe el link.
         dueno && window.CFX_RESENAS && { k: 'resenas', ico: '⭐', t: 'Reseñas en Google', d: 'Al cliente feliz le pedimos su reseña', grupo: 'Vender más', ...mod('resenas'),
@@ -1295,6 +1297,7 @@ try {
       const t = await Cuenta.rpc('tienda_info', { p_negocio: acc.id });
       if (!t) return;
       $('tPago').value = t.datos_pago || ''; $('tHorario').value = t.horario || '';
+      if (window.CFX_TARDE) await CFX_TARDE.traer('vitrina');
       // G117: horario por días y datos de banco por campos (núcleo vitrina.js); el texto se sigue guardando igual.
       if (CodeFixVitrina.horario) { CodeFixVitrina.horario($('tHorario')); CodeFixVitrina.transferencia($('tPago')); }
       $('tAbierto').checked = t.abierto !== false;
@@ -1505,7 +1508,7 @@ try {
   $('bSalir').onclick = async () => { await Cuenta.signOut(); location.replace('./'); };
   $('bVerif').onclick = () => CFX_VERIFICAR.abrir({ rpc: (f, a) => Cuenta.rpc(f, a) });
   $('bRespaldo').onclick = async () => {
-    try { CFX_RESPALDO.excel('respaldo-' + (Cuenta.account.empresa || 'tienda'), await Cuenta.rpc('mi_respaldo')); Core.toast('Respaldo descargado'); }
+    try { await CFX_RESPALDO.excel('respaldo-' + (Cuenta.account.empresa || 'tienda'), await Cuenta.rpc('mi_respaldo')); Core.toast('Respaldo descargado'); }
     catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
   };
   $('bEliminar').onclick = async () => {
@@ -1529,16 +1532,12 @@ try {
 <script defer fetchpriority="high" src="shared/auto.js"></script>
 <script defer fetchpriority="high" src="shared/fotos.js"></script>
 <script defer fetchpriority="high" src="shared/voz.js"></script>
-<script defer fetchpriority="high" src="shared/respaldo.js"></script>
-<script defer fetchpriority="high" src="shared/pagos.js"></script>
-<script defer fetchpriority="high" src="shared/modulos.js"></script>
 <script defer fetchpriority="high" src="shared/extras.js"></script>
 <script defer fetchpriority="high" src="shared/verificar.js"></script>
 <script defer fetchpriority="high" src="shared/premium.js"></script>
 <script defer fetchpriority="high" src="shared/ayuda.js"></script>
 <script defer fetchpriority="high" src="shared/tour.js"></script>
 <script defer fetchpriority="high" src="shared/datos.js"></script>
-<script defer fetchpriority="high" src="shared/vitrina.js"></script>
 <script defer fetchpriority="high" src="shared/ui.js"></script>
 <script defer fetchpriority="high" src="shared/filtro.js"></script>
 <script defer fetchpriority="high" src="shared/limpiar.js"></script>
