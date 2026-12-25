@@ -105,7 +105,7 @@ nombre||"Listo")+" activo por "+r.dias+" días.")}catch(x2){window.CFX_ERRORES&&
 b.dataset.per==="a",pintar();return}if(b.dataset.regalo){await activarRegalo(o.rpc,b.dataset.regalo,b)&&(await cargar(),o.alCambiar&&o.alCambiar(D));return}if(b.dataset.probar){probar(b.dataset.probar,
 {rpc:o.rpc,datos:D,alCambiar:async()=>{await cargar(),o.alCambiar&&o.alCambiar(D)}});return}const x=D.packs.find(p=>p.clave===b.dataset.comprar)||D.modulos.find(m=>m.clave===b.dataset.comprar);x&&window.
 CFX_PAGOS&&window.CFX_PAGOS.abrir({rpc:o.rpc,producto:producto(x),alPagar:()=>cargar()})};const eqZ=document.createElement("div"),zona=document.createElement("div");eqZ.className="cfxm-eqz",eqZ.hidden=
-!0,eqZ.style.marginBottom="12px",el.innerHTML="",el.append(eqZ,zona);const eq=window.CFX_EQUIPOS&&window.CFX_EQUIPOS.tienda?window.CFX_EQUIPOS.tienda(eqZ,{rpc:o.rpc,alCambiar:o.alCambiar}):null;return zona.
+!0,eqZ.style.marginTop="14px",el.innerHTML="",el.append(zona,eqZ);const eq=window.CFX_EQUIPOS&&window.CFX_EQUIPOS.tienda?window.CFX_EQUIPOS.tienda(eqZ,{rpc:o.rpc,alCambiar:o.alCambiar}):null;return zona.
 innerHTML='<p class="cfxm-sub">Cargando…</p>',{cargar,datos:()=>D}}const css2=document.createElement("style");css2.textContent="dialog.cfxd{border:0;padding:0;margin:auto auto 0;width:100%;max-width\
 :480px;max-height:94vh;background:transparent;color:inherit}dialog.cfxd::backdrop{background:rgba(15,23,42,.6)}@media(min-width:600px){dialog.cfxd{margin:auto}}.cfxd *{box-sizing:border-box}.cfxd>div{\
 position:relative;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111827);border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font-family:var(--cfx-letra,s\
