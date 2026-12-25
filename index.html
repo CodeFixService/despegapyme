@@ -676,7 +676,7 @@ try {
       caja.dataset.pf = '1'; caja.classList.remove('card');
       const ir = (u) => ({ ir: u }), equipo = acc.role === 'equipo';
       // Módulo(s) de la opción: con alguno encendido va en su categoría; sin ninguno no sale en el menú (G229: si se vende, está en 🛒 Adquirir módulos).
-      const mod = (...ks) => ks.some((k) => Cuenta.puede(k) && MODG[k] !== false) ? { dato: '', modulo: ks[0] } : { apagado: true, modulo: ks[0] };
+      const mod = (...ks) => ks.some((k) => Cuenta.puede(k) && MODG[k] !== false) ? { dato: '', modulo: ks[0], mods: ks } : { apagado: true, modulo: ks[0] };
       const L = [
         ...(dueno ? [['apps/caja/#productos', 'bolsa', 'Productos, fotos y stock'], ['apps/fichas/#clientes', 'usuarios', 'Clientes'], ['apps/pedidos/?v=cupones', 'ticket', 'Cupones y sellos', ['cupones', 'sellos']],
           ['apps/pedidos/?v=stats', 'grafico', 'Estadísticas', ['estadisticas']], ['apps/catalogo/?v=ofertas', 'ojo', 'Ver mi tienda como cliente'], ['apps/mensajes/', 'chat', 'Mensajes']]
