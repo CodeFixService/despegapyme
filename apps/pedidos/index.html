@@ -184,7 +184,7 @@
     };
   });
   // Admin del equipo también ve Estadísticas (Cupones y sellos, solo el dueño).
-  const verStats = dueno || yo.equipo_rol === 'admin';
+  const verStats = (dueno || yo.equipo_rol === 'admin') && (!yo.mods || puedeSt);  // G229: sin el módulo no sale la pestaña
   document.querySelectorAll('.dueno').forEach((b) => b.classList.toggle('hidden', b.classList.contains('ver-stats') ? !verStats : !dueno));
   const precio = (n) => '$' + Math.round(Number(n)).toLocaleString('es-CL');
   const params = new URLSearchParams(location.search);

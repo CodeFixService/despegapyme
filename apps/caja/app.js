@@ -1072,7 +1072,7 @@
   }
   // G205 b 🧮 Link para el contador (núcleo CFX_CONTADOR · módulo 'contador'): el contador ve las ventas y gastos que la Caja sube (caja_registros).
   function contadorCaja() {
-    if (esCliente || !window.CFX_CONTADOR || !$('r-contador')) return;
+    if (esCliente || !window.CFX_CONTADOR || !$('r-contador') || (Cuenta.conModulos() && !Cuenta.puede('contador'))) return;  // G229: sin el módulo no se ofrece aquí
     $('r-contador').hidden = false;
     CFX_CONTADOR.panel($('r-contador'), { rpc: (f, a) => Cuenta.rpc(f, a), probar: window.CFX_MODULOS_TIENDA ? (k) => CFX_MODULOS_TIENDA.probar(k, { rpc: (f, a) => Cuenta.rpc(f, a) }) : null });
   }

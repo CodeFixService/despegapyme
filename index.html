@@ -392,8 +392,8 @@ window.CFX_PIDE = { sesion: 'cfx-auth', lista: (id) => {
     </div>
 
     <div class="card hidden" id="cModulos"><span id="modulos"></span>
-      <h2><span class="ic-e"><svg><use href="#ic-apps"/></svg></span>Módulos</h2>
-      <p class="muted">Aparte de tu plan: suma solo lo que tu tienda necesita. Toca <b><span class="ic-e"><svg><use href="#ic-play"/></svg></span>Probar</b> para ver un ejemplo.</p>
+      <h2><span class="ic-e"><svg><use href="#ic-apps"/></svg></span>Adquirir módulos</h2>
+      <p class="muted">Elige un combo o suma solo lo que tu tienda necesita. Toca <b><span class="ic-e"><svg><use href="#ic-play"/></svg></span>Ver demo</b> para ver un ejemplo.</p>
       <div id="modTienda"></div>
     </div>
 
@@ -459,8 +459,10 @@ try {
     if (!['v-home', 'v-ajustes'].some((v) => !$(v).classList.contains('hidden'))) return; // solo con sesión iniciada
     const cli = (Cuenta.account || {}).role === 'client'; // el cliente no tiene Ajustes: su menú está en Cuenta (inicio)
     showView(enAjustes() && !cli ? 'v-ajustes' : 'v-home');
-    const k = /^#(plan|premium)$/.test(location.hash) ? 'premium' : /^#(tienda|links|equipo|despacho|boleta|redes|dominio|modulos|giftcards|carritos|recurrentes|proveedores|sucursales|promos|mercadolibre|courier|estudio|misredes)$/.test(location.hash) ? (location.hash === '#modulos' ? 'premium' : location.hash.slice(1)) : null;
-    if (k && MENU_O) setTimeout(() => MENU_O.abrir(k), 150);
+    const k = /^#(plan|premium)$/.test(location.hash) ? 'premium' : /^#(tienda|links|equipo|despacho|boleta|redes|dominio|modulos|giftcards|carritos|recurrentes|proveedores|sucursales|promos|mercadolibre|courier|estudio|misredes)$/.test(location.hash) ? location.hash.slice(1) : null;
+    // G229: opción de un módulo que no tiene → no está en el menú: se abre su ficha para comprarlo (apagado: solo avisa). Sin venta de módulos, #modulos = Mi plan.
+    if (k && MENU_O) setTimeout(() => { if (MENU_O.tiene(k)) return MENU_O.abrir(k); if (k === 'modulos') return MENU_O.abrir('premium');
+      if (Cuenta.conModulos() && (Cuenta.account || {}).role === 'user') probarMod({ carritos: 'carrito', recurrentes: 'suscripciones' }[k] || k); }, 150);
     else if (location.hash === '#avisos') setTimeout(() => { if (window.CFX_AYUDA && CFX_AYUDA.ventanaAvisos) CFX_AYUDA.ventanaAvisos(); }, 250);
     else scrollTo(0, 0);
   }
@@ -673,8 +675,8 @@ try {
     if (window.CFX_MENU && !caja.dataset.pf) {
       caja.dataset.pf = '1'; caja.classList.remove('card');
       const ir = (u) => ({ ir: u }), equipo = acc.role === 'equipo';
-      // Módulo(s) de la opción: con alguno encendido va en su categoría; sin ninguno, a la pestaña "Apagados" con candado.
-      const mod = (...ks) => ks.some((k) => Cuenta.puede(k) && MODG[k] !== false) ? { dato: '' } : { dato: acc.mods ? '🔒' : '🔒 PRO', apagado: true };
+      // Módulo(s) de la opción: con alguno encendido va en su categoría; sin ninguno no sale en el menú (G229: si se vende, está en 🛒 Adquirir módulos).
+      const mod = (...ks) => ks.some((k) => Cuenta.puede(k) && MODG[k] !== false) ? { dato: '', modulo: ks[0] } : { apagado: true, modulo: ks[0] };
       const L = [
         ...(dueno ? [['apps/caja/#productos', 'bolsa', 'Productos, fotos y stock'], ['apps/fichas/#clientes', 'usuarios', 'Clientes'], ['apps/pedidos/?v=cupones', 'ticket', 'Cupones y sellos', ['cupones', 'sellos']],
           ['apps/pedidos/?v=stats', 'grafico', 'Estadísticas', ['estadisticas']], ['apps/catalogo/?v=ofertas', 'ojo', 'Ver mi tienda como cliente'], ['apps/mensajes/', 'chat', 'Mensajes']]
@@ -721,7 +723,8 @@ try {
         (dueno || equipo) && window.CFX_OFERTAS && { k: 'ofertas', ico: '💬', t: 'Ofertas de clientes', d: 'Te ofrecen un precio: aceptas, rechazas o contraofertas', grupo: 'Vender más', ...mod('ofertas'),
           abrir: (z) => CFX_OFERTAS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, link: (tk) => (hoyLink || location.origin + '/t/') + '#oferta=' + tk }) },
         dueno && { k: 'redes', ico: '📲', t: 'Vender en redes', d: 'WhatsApp, Google, Instagram y medir anuncios', grupo: 'Vender más', ...mod('redes', 'webhooks', 'medicion'), nodo: $('cRedes') },
-        !equipo && { k: 'premium', ico: '⭐', t: dueno && acc.mods ? 'Mi plan y módulos' : 'Mi plan', dato: acc.is_admin ? 'Admin' : acc.is_pro ? 'PRO' : 'Free', grupo: 'Tu plan', nodo: $('cPlan') },
+        !equipo && { k: 'premium', ico: '⭐', t: 'Mi plan', dato: acc.is_admin ? 'Admin' : acc.is_pro ? 'PRO' : 'Free', grupo: 'Tu plan', nodo: $('cPlan') },
+        dueno && acc.mods && { k: 'modulos', ico: '🛒', t: 'Adquirir módulos', d: 'Combos y módulos sueltos', grupo: 'Tu plan', nodo: $('cModulos') },
         // G156: cliente → su tienda y Mi Caja van en el menú (bajo su perfil), no en tarjetas sueltas arriba.
         cliente && acc.negocio && { k: 'mitienda', ico: Core.ico('bolsa'), t: 'Tu tienda: ' + acc.negocio, d: 'Ofertas, productos y tus pedidos', grupo: 'Tu tienda', ir: 'apps/catalogo/?v=ofertas' },
         cliente && { k: 'cajaCli', ico: Core.ico('caja'), t: 'Mi Caja', d: 'Tus ventas, productos y finanzas', dato: acc.is_pro ? '' : 'PRO', grupo: 'Tu tienda', ir: acc.is_pro ? 'apps/caja/' : '#plan' },
@@ -730,7 +733,7 @@ try {
         dueno && { k: 'respaldo', ico: '💾', t: 'Respaldo de mi tienda', d: 'Excel con todo', grupo: 'Configuración', nodo: $('cRespaldo') }
       ].filter((x) => x && !(equipo && x.apagado));  // G225: al equipo no se le ofrecen módulos apagados (los activa el dueño)
       L.forEach((x) => { if (x.nodo) x.abrir = cargarAjustes; });  // G227: hoja abierta directo (buscador, link #…)
-      MENU_O = window.CFX_MENU.montar(caja, L, { perfil: { alGuardar: () => pintar(Cuenta.account), mejorar: () => { Core.toast('⭐ Elegir colores e ícono es de Premium'); MENU_O.abrir('premium'); } }, buscar: cliente ? $('busUni') : null, buscarEn: ['Configuración'], categorias: dueno, ia: cliente ? false : undefined, pro: equipo ? false : undefined, nombres: { negocio: 'Tu tienda' } });  // G207 🗂️ categorías universales (solo el dueño) · G203 #25 🔎 una sola barra, arriba de las pestañas del menú (cliente: su buscador universal; negocio: Buscar en ajustes)
+      MENU_O = window.CFX_MENU.montar(caja, L, { perfil: { alGuardar: () => pintar(Cuenta.account), mejorar: () => { Core.toast('⭐ Elegir colores e ícono es de Premium'); MENU_O.abrir('premium'); } }, buscar: cliente ? $('busUni') : null, buscarEn: ['Configuración'], categorias: !cliente, ia: cliente ? false : undefined, pro: equipo ? false : undefined });  // G229 🗂️ 3 categorías universales (dueño y equipo) · G203 #25 🔎 una sola barra, arriba de las pestañas del menú (cliente: su buscador universal; negocio: Buscar en ajustes)
       if (enAjustes()) irAVista();
     }
     // G189 🔎 Buscador universal (núcleo CFX_BUSCAR): en el inicio, todo lo de la app + productos y clientes del negocio.
@@ -754,7 +757,6 @@ try {
       nb.onclick = () => probarMod(k); (n.querySelector('h2,label') || n.firstChild).after(nb);
     });
     $('cModulos').classList.toggle('hidden', !(dueno && acc.mods));
-    if (dueno && acc.mods && $('cModulos').parentNode !== $('cPlan')) { $('cModulos').classList.remove('card'); $('cPlan').appendChild($('cModulos')); }  // G25: Mi plan (Free/Pro) arriba y 🧩 Módulos aparte, en la misma hoja
     $('planFree').classList.toggle('hidden', !dueno || !acc.mods);
     if (dueno && acc.mods && window.CFX_MODULOS_TIENDA) {
       // Al probar o comprar, la app se recarga para prender los botones del módulo.
@@ -803,13 +805,14 @@ try {
     if (plan && plan.beneficios && plan.beneficios.length) $('proFeat').innerHTML = plan.beneficios.map(featLi).join('');
     // G19: con módulos a la venta, el Pro es capacidad y extras; las funciones van en 🧩 Módulos (con descuento para Premium).
     if (!cliente && acc.mods) $('proFeat').innerHTML = ['⭐ Hasta 200 productos, 300 clientes y 60 diseños publicados (Free: 50, 50 y 10)', '📊 Reporte semanal automático y ⚠️ aviso de stock bajo',
-      '🎨 Todas las plantillas, tus colores y respaldo diario en la nube', '🧩 Pagas menos en todos los módulos (chat, cupones, estadísticas, equipo…)']
+      '🎨 Todas las plantillas, tus colores y respaldo diario en la nube', '🧩 Módulos avanzados incluidos']
       .map(featLi).join('');
     // G198 ⭐ Mi plan universal (núcleo premium.js → CFX_PLAN): tu plan · Free y Pro lado a lado · abajo 🧩 Módulos (cModulos). Igual en las 6 apps.
     if (window.CFX_PLAN && !acc.is_admin && AJ) {  // G227: pregunta los precios; solo se ve en Ajustes → Mi plan (cargarPagos lo pinta al abrir)
       ['planActual', 'planFree', 'cPro'].forEach((i) => $(i).classList.add('hidden'));
       const fe = [...$('proFeat').querySelectorAll('li')].map((li) => li.textContent);
       CFX_PLAN.pintar($('planUni'), { rpc: (f, a) => Cuenta.rpc(f, a), plan: acc.is_pro ? 'premium' : 'free', hasta: acc.pro_until, nombre: cliente ? 'Premium' : 'Pro', alPagar: cargarPagos,
+        combos: !cliente && acc.mods ? () => { CFX_MENU.cerrar(); setTimeout(() => MENU_O.abrir('modulos'), 200); } : null,  // G229: Pro se compra como combo
         dueno: acc.role !== 'equipo', noDueno: 'Pídele al dueño de la tienda que active Pro.',
         free: cliente ? { nombre: 'Free', descripcion: 'Para comprar en tus tiendas.', beneficios: ['Comprar y seguir tus pedidos', 'Chat con la tienda', 'Hasta 5 favoritos'] }
           : { nombre: 'Free', descripcion: 'Lo básico para vender online.', beneficios: ['Tienda online con tu link', 'Caja, productos y stock', 'Pedidos y links de pago', 'Despacho y boletas', 'Hasta 50 productos, 50 clientes y 10 diseños publicados'] },
@@ -834,6 +837,7 @@ try {
     recuperar(h, acc);
     hoyLink = Core.rootUrl() + 't/?s=' + encodeURIComponent(h.slug);
     $('hoyTienda').classList.toggle('hidden', !dueno);
+    $('hoyVender').classList.toggle('hidden', !!acc.mods && !Cuenta.puede('redes'));  // G229: sin el módulo no se ofrece aquí (está en Adquirir módulos)
     $('hoyVenderPro').classList.toggle('hidden', Cuenta.puede('redes'));
     $('hoyVenderPro').innerHTML = acc.mods ? IC('apps', 'solo') : 'PRO';
     $('hoyLink').value = hoyLink; $('hoyVer').href = hoyLink;
