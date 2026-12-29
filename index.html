@@ -268,7 +268,7 @@ window.CFX_PIDE = { sesion: 'cfx-auth', lista: (id) => {
 <div class="mast"><details><summary>Todo lo demás que trae</summary><ul><li>Diseños publicitarios con tus productos</li><li>Seguimiento del pedido para tu cliente</li><li>Caja que sigue funcionando sin internet</li><li>Boleta electrónica y más módulos, solo si los necesitas</li></ul></details><details><summary>¿Cómo parto?</summary><p>Cuéntanos el nombre y el rubro de tu negocio. Sube tus primeros productos con foto y precio. Comparte el link de tu tienda y recibe pedidos.</p></details></div></section>
 <section id="precios"><h2>Partes gratis. Pagas solo si creces.</h2><p>Con un botón pruebas Pro gratis, una vez. Después decides.</p>
 <div class="pla"><div><h3>Free</h3><div class="pre">$0</div><small>Para siempre</small><ul><li>Tienda con link y QR</li><li>Caja rápida</li><li>Pedidos online</li></ul></div>
-<div class="pro"><h3>Pro</h3><div class="pre" data-cfxp="mes">$2.990/mes</div><small data-cfxp="ano">o $29.900 al año</small><small data-cfxp="ini"></small><ul><li>Más productos, clientes y diseños</li><li>Pedidos online ilimitados</li><li>Equipo de hasta 5 personas</li><li>Cupones, sellos y estadísticas</li><li>Respaldo diario</li></ul></div></div></section>
+<div class="pro"><h3>Pro</h3><div class="pre" data-cfxp="mes">$2.990/mes</div><small data-cfxp="ano">o $29.900 al año</small><small data-cfxp="ini"></small><ul><li>Más productos, clientes y diseños</li><li>Pedidos online ilimitados</li><li>Reporte semanal y aviso de stock bajo</li><li>Respaldo diario</li><li>Descuento en cada módulo</li></ul></div></div></section>
 <section class="preg"><h2>Preguntas</h2><div><details><summary>¿Necesito tener una página web?</summary><p>No. Tu tienda online ya trae su propio link y su QR: la creas gratis y la compartes por WhatsApp o Instagram.</p></details><details><summary>¿Necesito saber de computación?</summary><p>No. Si sabes subir una foto a WhatsApp, puedes armar tu tienda.</p></details><details><summary>¿Cómo me pagan?</summary><p>Directo a ti: por transferencia con comprobante o con tu propio link de pago.</p></details><details><summary>¿Qué pasa si no pago Pro?</summary><p>Sigues en el plan gratis. Tu tienda y tus productos no se borran.</p></details></div></section>
 <section class="fin"><h2>Tu primera venta parte con un link</h2><a class="cb" href="n/" data-cfxp="crear">Crear mi tienda gratis</a></section>
 <p class="pf"><a href="apps/legal/">Términos y privacidad</a><br>Más apps de CodeFix: <a href="https://billetera.codefixservice.workers.dev/">Billetera</a> <a href="https://reservaki.codefixservice.workers.dev/">Reservaki</a> <a href="https://bicitaller.codefixservice.workers.dev/">BiciTaller</a> <a href="https://estacionamiento.codefixservice.workers.dev/conoce/">Estaciona</a><br>© CodeFix, Chile</p>
@@ -577,7 +577,7 @@ window.CFX_PIDE = { sesion: 'cfx-auth', lista: (id) => {
 
     <div class="card hidden" id="cModulos"><span id="modulos"></span>
       <h2><span class="ic-e"><svg><use href="#ic-apps"/></svg></span>Adquirir módulos</h2>
-      <p class="muted">Elige un combo o suma solo lo que tu tienda necesita. Toca <b><span class="ic-e"><svg><use href="#ic-play"/></svg></span>Ver demo</b> para ver un ejemplo.</p>
+      <p class="muted">Suma solo lo que tu tienda necesita. Toca <b><span class="ic-e"><svg><use href="#ic-play"/></svg></span>Ver demo</b> para ver un ejemplo.</p>
       <div id="modTienda"></div>
     </div>
 
@@ -908,7 +908,7 @@ try {
           abrir: (z) => CFX_OFERTAS.panel(z, { rpc: (f, x) => Cuenta.rpc(f, x), probar: probarMod, link: (tk) => (hoyLink || location.origin + '/t/') + '#oferta=' + tk }) },
         dueno && { k: 'redes', ico: '📲', t: 'Vender en redes', d: 'WhatsApp, Google, Instagram y medir anuncios', grupo: 'Vender más', ...mod('redes', 'webhooks', 'medicion'), nodo: $('cRedes') },
         !equipo && { k: 'premium', ico: '⭐', t: 'Mi plan', dato: acc.is_admin ? 'Admin' : acc.is_pro ? 'PRO' : 'Free', grupo: 'Tu plan', nodo: $('cPlan') },
-        dueno && acc.mods && { k: 'modulos', ico: '🛒', t: 'Adquirir módulos', d: 'Combos y módulos sueltos', grupo: 'Tu plan', nodo: $('cModulos') },
+        dueno && acc.mods && { k: 'modulos', ico: '🛒', t: 'Adquirir módulos', d: 'Módulos para tu negocio', grupo: 'Tu plan', nodo: $('cModulos') },
         // G156: cliente → su tienda y Mi Caja van en el menú (bajo su perfil), no en tarjetas sueltas arriba.
         cliente && acc.negocio && { k: 'mitienda', ico: Core.ico('bolsa'), t: 'Tu tienda: ' + acc.negocio, d: 'Ofertas, productos y tus pedidos', grupo: 'Tu tienda', ir: 'apps/catalogo/?v=ofertas' },
         cliente && { k: 'cajaCli', ico: Core.ico('caja'), t: 'Mi Caja', d: 'Tus ventas, productos y finanzas', dato: acc.is_pro ? '' : 'PRO', grupo: 'Tu tienda', ir: acc.is_pro ? 'apps/caja/' : '#plan' },
@@ -966,7 +966,7 @@ try {
     $('cPro').classList.toggle('hidden', !!acc.is_pro && !vence);
     $('cProMini').classList.toggle('hidden', !!acc.is_pro);
     $('miniTitulo').textContent = cliente ? 'Hazte Premium' : 'Pásate a Pro';
-    $('miniTxt').textContent = cliente ? 'Descuentos de tu tienda, prioridad en tus pedidos, tu propia Caja y más.' : 'Recordatorio de carrito, reporte semanal, cupones, sellos, equipo y más.';
+    $('miniTxt').textContent = cliente ? 'Descuentos de tu tienda, prioridad en tus pedidos, tu propia Caja y más.' : 'Más espacio, reporte semanal, todas las plantillas y menos precio en cada módulo.';
     $('proTitulo').innerHTML = acc.is_pro ? IC('reloj') + 'Renueva tu plan' : IC('estrella', 'oro') + (cliente ? 'Hazte Premium' : 'Versión Pro');
     // Precios: los mismos de las 6 apps (núcleo: cfx_pago_estado; se editan en el Centro de Mando → Pagos).
     const pr = (cx && cx.config && cx.config[cliente ? 'cliente' : 'negocio']) || {};
@@ -980,23 +980,21 @@ try {
          '⭐ El descuento Premium que da tu tienda en cada pedido', '⭐ Tus pedidos aparecen primero en la fila de la tienda',
          '🔔 "Avísame cuando llegue" para productos agotados', 'Tu propia Caja con 📈 Finanzas: metas, gastos y ganancia real',
          'Elige el color de tu app', 'Favoritos ilimitados (gratis: 5)']
-      : ['🛒 Recordatorio de carrito: si un cliente no termina su pedido, le llega un aviso al día siguiente',
-         '📣 Vende por WhatsApp en 1 toque: tu tienda con foto y ofertas', '📊 Reporte semanal automático: cuánto vendiste y tu producto top',
+      : ['📣 Vende por WhatsApp en 1 toque: tu tienda con foto y ofertas', '📊 Reporte semanal automático: cuánto vendiste y tu producto top',
          '⚠️ Aviso de stock bajo (quedan 2 o menos)', 'Hasta 200 productos, 300 clientes y 60 diseños publicados (Free: 50, 50 y 10)',
-         'Cupones de descuento, tarjeta de sellos y equipo de hasta 5 personas', '📊 Estadísticas: vistas, productos más pedidos y mejores clientes',
-         'Push y correos automáticos, y respaldo diario en la nube']
+                  'Push y correos automáticos, y respaldo diario en la nube']
     ).map(featLi).join('');
     if (plan && plan.beneficios && plan.beneficios.length) $('proFeat').innerHTML = plan.beneficios.map(featLi).join('');
     // G19: con módulos a la venta, el Pro es capacidad y extras; las funciones van en 🧩 Módulos (con descuento para Premium).
     if (!cliente && acc.mods) $('proFeat').innerHTML = ['⭐ Hasta 200 productos, 300 clientes y 60 diseños publicados (Free: 50, 50 y 10)', '📊 Reporte semanal automático y ⚠️ aviso de stock bajo',
-      '🎨 Todas las plantillas, tus colores y respaldo diario en la nube', '🧩 Módulos avanzados incluidos']
+      '🎨 Todas las plantillas, tus colores y respaldo diario en la nube']
       .map(featLi).join('');
     // G198 ⭐ Mi plan universal (núcleo premium.js → CFX_PLAN): tu plan · Free y Pro lado a lado · abajo 🧩 Módulos (cModulos). Igual en las 6 apps.
     if (window.CFX_PLAN && !acc.is_admin && AJ) {  // G227: pregunta los precios; solo se ve en Ajustes → Mi plan (cargarPagos lo pinta al abrir)
       ['planActual', 'planFree', 'cPro'].forEach((i) => $(i).classList.add('hidden'));
       const fe = [...$('proFeat').querySelectorAll('li')].map((li) => li.textContent);
       CFX_PLAN.pintar($('planUni'), { rpc: (f, a) => Cuenta.rpc(f, a), plan: acc.is_pro ? 'premium' : 'free', hasta: acc.pro_until, nombre: cliente ? 'Premium' : 'Pro', alPagar: cargarPagos,
-        combos: !cliente && acc.mods ? () => { CFX_MENU.cerrar(); setTimeout(() => MENU_O.abrir('modulos'), 200); } : null,  // G229: Pro se compra como combo
+        combos: !cliente && acc.mods ? () => { CFX_MENU.cerrar(); setTimeout(() => MENU_O.abrir('modulos'), 200); } : null,  // abre 🛒 Adquirir módulos
         dueno: acc.role !== 'equipo', noDueno: 'Pídele al dueño de la tienda que active Pro.',
         free: cliente ? { nombre: 'Free', descripcion: 'Para comprar en tus tiendas.', beneficios: ['Comprar y seguir tus pedidos', 'Chat con la tienda', 'Hasta 5 favoritos'] }
           : { nombre: 'Free', descripcion: 'Lo básico para vender online.', beneficios: ['Tienda online con tu link', 'Caja, productos y stock', 'Pedidos y links de pago', 'Despacho y boletas', 'Hasta 50 productos, 50 clientes y 10 diseños publicados'] },
