@@ -2897,6 +2897,11 @@ begin
     if p_rol = 'client' and not exists (select 1 from public.profiles where id = neg and role = 'user' and not suspended) then
       return jsonb_build_object('ok', false, 'error', 'Elige el negocio del cliente');
     end if;
+  elsif p_rol = 'user' and public.cfx_socio_uid(c.id) then
+    -- G234: el socio (CM → Control → 🤝 Socios) crea negocios; queda guardado quién lo creó (created_by).
+    if (select count(*) from public.profiles where created_by = c.id and created_at > now() - interval '1 day') >= 30 then
+      return jsonb_build_object('ok', false, 'error', 'Máximo 30 negocios nuevos por día');
+    end if;
   elsif c.role = 'user' then
     if p_rol not in ('client', 'equipo') then return jsonb_build_object('ok', false, 'error', 'Solo puedes crear clientes y tu equipo'); end if;
     neg := c.id;
