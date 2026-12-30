@@ -456,8 +456,7 @@ window.CFX_PIDE = { sesion: 'cfx-auth', lista: (id) => {
       <select id="tRubro"><option value="">Elige un rubro…</option></select>
       <label for="tLogo">Logo (sale arriba, al lado del nombre, y en tus diseños)</label>
       <div class="row" style="align-items:center"><input type="file" accept="image/*" id="tLogo" style="flex:2"><button class="alt small" id="bQuitarLogo" type="button" style="flex:none">Quitar</button></div>
-      <label for="tPago">Datos para transferencia</label>
-      <textarea id="tPago" maxlength="400" placeholder="Banco · Tipo de cuenta · N° de cuenta · RUT · Nombre · Correo"></textarea>
+      <p class="muted" style="margin:10px 0 0"><span class="ic-e"><svg><use href="#ic-banco"/></svg></span>¿Cómo te pagan? Transferencia, Mercado Pago, Webpay y links están en <a href="#links">Pagos</a>.</p>
       <label for="tHorario">Horario de atención</label>
       <input id="tHorario" maxlength="300" placeholder="Lun a Vie 9:00 a 19:00 · Sáb 10:00 a 14:00">
       <details id="dPerfil"><summary style="cursor:pointer;font-weight:700;margin:12px 0 4px"><span class="ic-e"><svg><use href="#ic-carnet"/></svg></span>Perfil y políticas de tu tienda</summary>
@@ -482,7 +481,13 @@ window.CFX_PIDE = { sesion: 'cfx-auth', lista: (id) => {
     </div>
 
     <div class="card hidden" id="cLinks"><span id="links"></span>
-      <h2><span class="ic-e"><svg><use href="#ic-tarjeta"/></svg></span>Links de pago</h2>
+      <h2><span class="ic-e"><svg><use href="#ic-tarjeta"/></svg></span>Cómo te pagan</h2>
+      <p class="muted">Usa una o varias formas. Con una basta para vender en línea.</p>
+      <div class="slotpago" id="trBody"><b><span class="ic-e"><svg><use href="#ic-banco"/></svg></span>Transferencia</b>
+        <p class="muted" style="margin:4px 0">Tu cliente copia estos datos, te transfiere y sube la foto del comprobante; tú lo apruebas.</p>
+        <label for="tPago">Datos para transferencia</label>
+        <textarea id="tPago" maxlength="400" placeholder="Banco · Tipo de cuenta · N° de cuenta · RUT · Nombre · Correo"></textarea>
+        <div class="btns"><button type="button" class="small" id="bTransf">Guardar transferencia</button></div></div>
       <div class="slotpago" id="mpBody"></div>
       <div class="slotpago" id="flowBody" hidden></div>
       <p class="muted">O pega el link de tu Mercado Pago (o similar). El cliente ve el total de su pedido en grande con un botón <b><span class="ic-e"><svg><use href="#ic-portapapeles"/></svg></span>Copiar monto</b>,
@@ -865,8 +870,8 @@ try {
         ...(dueno ? [['apps/caja/#productos', 'bolsa', 'Productos, fotos y stock'], ['apps/fichas/#clientes', 'usuarios', 'Clientes'], ['apps/pedidos/?v=cupones', 'ticket', 'Cupones y sellos', ['cupones', 'sellos']],
           ['apps/pedidos/?v=stats', 'grafico', 'Estadísticas', ['estadisticas']], ['apps/catalogo/?v=ofertas', 'ojo', 'Ver mi tienda como cliente'], ['apps/mensajes/', 'chat', 'Mensajes']]
           .map(([u, i, t, ms]) => Object.assign({ k: 'n-' + i, ico: Core.ico(i), t, grupo: 'Tu negocio' }, ir(u), ms && mod(...ms))) : []),
-        dueno && { k: 'tienda', ico: '🏪', t: 'Mi tienda', d: 'Logo, WhatsApp, horario, pagos y correo', grupo: 'Tu tienda', nodo: $('cTienda') },
-        dueno && { k: 'links', ico: '💳', t: 'Pagos', d: 'Links de pago del cliente', grupo: 'Tu tienda', nodo: $('cLinks') },
+        dueno && { k: 'tienda', ico: '🏪', t: 'Mi tienda', d: 'Logo, WhatsApp, horario y correo', grupo: 'Tu tienda', nodo: $('cTienda') },
+        dueno && { k: 'links', ico: '💳', t: 'Pagos', d: 'Transferencia, Mercado Pago, Webpay y links', grupo: 'Tu tienda', nodo: $('cLinks') },
         dueno && { k: 'despacho', ico: '🚚', t: 'Despacho', grupo: 'Tu tienda', nodo: $('cDespacho') },
         dueno && { k: 'boleta', ico: '🧾', t: 'Boletas', d: 'Boleta SII de tus pedidos', grupo: 'Tu tienda', nodo: $('cBoleta') },
         dueno && { k: 'dominio', ico: '🌐', t: 'Mi dominio', d: 'Tu tienda en mitienda.cl', grupo: 'Tu tienda', nodo: $('cDominio') },
@@ -1035,7 +1040,7 @@ try {
       [!!acc.telefono, { ir: '#tienda', campo: '#eTel', k: 'whatsapp', como: 'Escribe tu WhatsApp con el 9 (ej: 912345678) y toca "Guardar mi tienda" al final.' }, 'Escribe el WhatsApp de tu tienda'],
       [!!t.horario, { ir: '#tienda', campo: '#tHorario + .fo', k: 'horario', como: 'Marca tus días abiertos y sus horas (⚡ Rápido: Lun a Vie, Sáb y Dom) y toca "Guardar mi tienda" al final.' }, 'Escribe tu horario de atención'],
       [!!h.productos, { ir: 'apps/caja/#productos', campo: '#p-nombre', k: 'productos' }, 'Agrega tus productos o servicios con foto y precio' + (rb ? ' (ej: ' + rb[2] + ')' : '') + ' o cárgalos de una vez con 📥 Excel, WhatsApp o ✨ plantilla'],
-      [!!h.link_pago, { ir: '#links', campo: '#cLinks input[type=url]', k: 'cobro', como: 'Pega aquí tu link de pago (Mercado Pago u otro) y guarda: tus clientes pagan al tiro.' }, 'Configura cómo te pagan: 🏦 transferencia, ⚡ Mercado Pago, 💳 Webpay o 🔗 link'],
+      [!!h.link_pago, { ir: '#links', campo: '#tPago + .fo', k: 'cobro', como: 'Elige tu banco, completa tu cuenta y toca "Guardar transferencia". Más abajo están Mercado Pago, Webpay y tu link de pago: con una forma basta.' }, 'Configura cómo te pagan: 🏦 transferencia, ⚡ Mercado Pago, 💳 Webpay o 🔗 link'],
       [compartio, { ir: '#', campo: '#hoyCompartir', k: 'link', como: 'Toca Compartir y mándalo a tus grupos de WhatsApp o ponlo en tu Instagram. ¡Así llegan tus primeros pedidos!' }, 'Comparte tu tienda por WhatsApp o con el QR']];
     // G128 d) sin ningún medio de pago: aviso al dueño (sus clientes quedan "💰 Pagas al retirar").
     const sinM = () => { if (window.CFX_COBRO) { if (!t.cobra_online) CFX_COBRO.sinMedios($('hoySinMedio'), { ir: '#links' }); else if ('cobra_mp' in t && !t.cobra_mp) CFX_COBRO.sinMedios($('hoySinMedio'), { ir: '#links', titulo: 'Sin ⚡ Mercado Pago ni 💳 Webpay.', texto: 'Tus clientes pagan por 🏦 transferencia y tú apruebas el comprobante.' }); else $('hoySinMedio').innerHTML = ''; } };
@@ -1133,7 +1138,7 @@ try {
   }
   const FAQ = [
     ['¿Cómo agrego un producto?', 'Mi Caja → Productos → ➕. Ponle foto, precio y stock; si tiene tallas o colores, usa "Precio y stock distinto por opción".'],
-    ['¿Cómo me pagan mis clientes?', 'Ajustes → Links de pago: pega tu link o conecta Mercado Pago automático. Sin link, el pedido llega igual y cobras al entregar o por transferencia.'],
+    ['¿Cómo me pagan mis clientes?', 'Más → Pagos: escribe tus datos de transferencia, pega tu link o conecta Mercado Pago o Webpay. Es gratis. Sin ninguno, el pedido llega igual y cobras al entregar.'],
     ['¿Qué hago cuando llega un pedido?', 'Te llega un aviso. Si el cliente subió comprobante, revísalo y aprueba; luego cambia el estado: preparando → listo → entregado.'],
     ['¿Cómo comparto mi tienda?', 'En el inicio, "Tu tienda": 📤 Compartir por WhatsApp o muestra el QR en tu local.'],
     ['¿Cómo sumo a alguien de mi equipo?', 'Ajustes → Mi equipo: escribe su nombre y correo y elige su rol (vendedor, bodega o admin).'],
@@ -1213,7 +1218,7 @@ try {
         '<label for="lkU' + n + '">Link de pago</label><input id="lkU' + n + '" type="url" placeholder="https://mpago.la/…" value="' + Core.esc(x.url || '') + '">' +
         '<label class="terms"><input type="checkbox" id="lkA' + n + '"' + (x.activo ? ' checked' : '') + '> <span>Usar este link en mis pedidos</span></label>' +
         '<div class="btns"><button class="small" data-gl="' + n + '">Guardar</button></div></div>';
-    }).join('') + '<p class="muted" style="margin:0">Sin link activo, los pedidos llegan igual y cobras al entregar o por transferencia.</p>';
+    }).join('') + '<p class="muted" style="margin:0">Sin ninguna forma de pago activa, los pedidos llegan igual y cobras al entregar.</p>';
   }
   /* ---------- ⚡ Mercado Pago automático (el token queda solo en el servidor) ---------- */
   async function cargarMp() {
@@ -1442,9 +1447,31 @@ try {
     const n = e.target.dataset.gl;
     if (!n) return;
     try {
-      await Cuenta.rpc('set_link_pago', { p_tipo: 'pedido', p_slot: +n, p_titulo: $('lkT' + n).value, p_url: $('lkU' + n).value, p_precio: null, p_activo: $('lkA' + n).checked });
-      Core.toast('💳 Link guardado'); cargarLinks();
+      const u = $('lkU' + n).value.trim(), on = $('lkA' + n).checked;
+      await Cuenta.rpc('set_link_pago', { p_tipo: 'pedido', p_slot: +n, p_titulo: $('lkT' + n).value, p_url: u && !/^[a-z][a-z0-9+.-]*:/i.test(u) ? 'https://' + u : u, p_precio: null, p_activo: on });
+      Core.toast(on || !u ? '💳 Link guardado' : '⚠️ Link guardado, pero apagado: marca "Usar este link en mis pedidos"'); cargarLinks(); cargarHoy(Cuenta.account);
     } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
+  };
+
+  // El primer link que se pega queda en uso (si no hay otro activo); antes se guardaba apagado y el cliente no lo veía.
+  $('linksBody').oninput = (e) => {
+    const x = e.target; if (!/^lkU/.test(x.id) || x.defaultValue || !x.value.trim() || x.dataset.visto) return;
+    x.dataset.visto = '1';
+    if (!$('lkA1').checked && !$('lkA2').checked) $('lkA' + x.id.slice(3)).checked = true;
+  };
+  // 🏦 Transferencia: se guarda sola, sin tocar el resto de Mi tienda (horario, abierto y sellos van con lo último guardado).
+  $('bTransf').onclick = async () => {
+    if (!SELLOS) return Core.toast('⚠️ Sin conexión: recarga e inténtalo de nuevo');
+    const mal = $('trBody').querySelector('.fo-err');
+    if (mal && mal.textContent) { mal.scrollIntoView({ block: 'center', behavior: 'smooth' }); return Core.toast(mal.textContent); }
+    $('bTransf').disabled = true;
+    try {
+      const ya = await Cuenta.rpc('tienda_info', { p_negocio: Cuenta.uid() });
+      if (!ya) throw new Error('No se pudo leer tu tienda. Inténtalo de nuevo.');
+      await Cuenta.rpc('set_mi_tienda', { p_datos_pago: $('tPago').value, p_horario: ya.horario || '', p_abierto: ya.abierto !== false,
+        p_sellos_meta: ya.sellos_meta ?? null, p_sellos_premio: ya.sellos_premio || '' });
+      Core.toast($('tPago').value.trim() ? '🏦 Transferencia guardada' : '🏦 Transferencia quitada'); cargarHoy(Cuenta.account);
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); } finally { $('bTransf').disabled = false; }
   };
 
   /* ---------- Equipo (Pro) ---------- */
@@ -1559,7 +1586,7 @@ try {
       if ($('tPerfil').dataset.listo) await Cuenta.rpc('set_mi_perfil', { p_perfil: CodeFixVitrina.leer($('tPerfil')) });
       await Cuenta.rpc('set_my_phone', { p_tel: $('eTel').value });
       await Cuenta.rpc('set_vacaciones', { p_hasta: $('tVac').checked ? $('tVacHasta').value : null, p_msg: $('tVacMsg').value });
-      pintar(await Cuenta.rpc('set_mi_tienda', { p_datos_pago: $('tPago').value, p_horario: $('tHorario').value,
+      pintar(await Cuenta.rpc('set_mi_tienda', { p_datos_pago: ya ? ya.datos_pago || '' : $('tPago').value, p_horario: $('tHorario').value,
         p_abierto: $('tAbierto').checked, p_sellos_meta: SELLOS[0], p_sellos_premio: SELLOS[1] }));
       Core.toast('✅ Mi tienda guardada');
     } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); }
