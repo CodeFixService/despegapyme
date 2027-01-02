@@ -1310,6 +1310,26 @@
   const inicioMes = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
   const totalVenta = (v) => v.items.reduce((s, l) => s + l.precio * l.cant, 0);
   const costoVenta = (v) => v.items.reduce((s, l) => s + (l.costo || 0) * l.cant, 0);
+  // G243 💰 Los mismos números de "Tu plata real" del Inicio (shared/plata.js): el servidor suma Caja, equipo y pedidos. Sin internet: misma fórmula con lo de este teléfono.
+  const PLATA = !equipo && !esCliente ? window.CFX_PLATA : null;
+  let plataVez = 0;
+  function plataMes(aqui, pintar) {
+    const yo = ++plataVez, caja = $('fPlata'), nota = $('fPlataNota');
+    const poner = (d, txt) => {
+      pintar(d); nota.textContent = txt || ''; nota.classList.toggle('hidden', !txt);
+      $('f-ivaC').classList.remove('hidden'); caja.classList.remove('hidden');
+      if (!PLATA.ocupado(caja)) PLATA.poner(caja, PLATA.extrasHtml(d, !!txt));
+    };
+    const ya = PLATA.guardado('mes'), local = (txt) => poner(PLATA.calcular(aqui), txt);
+    if (ya) poner(ya); else local('Calculando con tus pedidos y tu equipo…');
+    if (!$('v-finanzas').classList.contains('on')) return;  // solo se pregunta con Finanzas a la vista
+    PLATA.escuchar(caja, async (que) => { if (que === 'costos') await sincronizarCostos(true); renderFinanzas(); });
+    PLATA.traer('mes').then((d) => { if (yo === plataVez) poner(d); }, (e) => {
+      if (yo !== plataVez) return;
+      if (!PLATA.sinRed(e) && window.CFX_ERRORES) CFX_ERRORES.falla(e, 'caja: finanzas');
+      local((PLATA.sinRed(e) ? 'Sin internet' : 'No se pudo calcular con tu cuenta') + ': son solo las ventas y gastos de este teléfono (faltan los pedidos y lo de tu equipo).');
+    });
+  }
   function renderFinanzas() {
     $('finLock').classList.toggle('hidden', pro);
     $('finPro').classList.toggle('hidden', !pro);
@@ -1317,13 +1337,21 @@
     const m0 = inicioMes(), delMes = ventas.filter((v) => v.t >= m0);
     const ing = delMes.reduce((s, v) => s + totalVenta(v), 0), costo = delMes.reduce((s, v) => s + costoVenta(v), 0);
     const gMes = gastos.filter((g) => new Date(g.fecha + 'T12:00').getTime() >= m0).reduce((s, g) => s + g.monto, 0);
-    $('f-ing').textContent = money(ing); $('f-costo').textContent = money(costo);
-    $('f-gastos').textContent = money(gMes); $('f-gan').textContent = money(ing - costo - gMes);
     const meta = db.get('meta', 0);
-    $('fMeta').value = meta || '';
-    const pct = meta ? Math.min(100, Math.round(ing * 100 / meta)) : 0;
-    $('fBarra').style.width = pct + '%';
-    $('fMetaTxt').innerHTML = meta ? pct + '% de la meta (' + money(ing) + ' de ' + money(meta) + ')' + (pct >= 100 ? ' ' + IC('chispa', 'en') + ' ¡Meta cumplida!' : '') : 'Define una meta para ver tu avance.';
+    if (document.activeElement !== $('fMeta')) $('fMeta').value = meta || '';
+    const pintar = (d) => {
+      const ing = d.vendido, $$ = PLATA ? PLATA.pesos : money;
+      $('f-ing').textContent = $$(ing); $('f-costo').textContent = $$(d.costo); $('f-gastos').textContent = $$(d.gastos); $('f-iva').textContent = $$(d.iva_guardar); $('f-gan').textContent = $$(d.ganancia);
+      const pct = meta ? Math.max(0, Math.min(100, Math.round(ing * 100 / meta))) : 0;
+      $('fBarra').style.width = pct + '%';
+      $('fMetaTxt').innerHTML = meta ? pct + '% de la meta (' + money(ing) + ' de ' + money(meta) + ')' + (pct >= 100 ? ' ' + IC('chispa', 'en') + ' ¡Meta cumplida!' : '') : 'Define una meta para ver tu avance.';
+    };
+    if (PLATA) {
+      // Igual que plata_real(): devolver un abono ('enc-') o un depósito ('arr-') resta de lo vendido, y la línea sin costo usa el del producto.
+      const dev = gastos.filter((g) => /^(enc|arr)-/.test(g.id) && new Date(g.fecha + 'T12:00').getTime() >= m0).reduce((s, g) => s + g.monto, 0);
+      const cu = (l) => (+l.costo > 0 ? +l.costo : +(productos.find((p) => p.id === l.id) || {}).costo || 0);
+      plataMes({ vendido: ing - dev, costo: delMes.reduce((s, v) => s + v.items.reduce((a, l) => a + cu(l) * l.cant, 0), 0), gastos: gMes - dev }, pintar);
+    } else pintar({ vendido: ing, costo, gastos: gMes, iva_guardar: 0, ganancia: ing - costo - gMes });
     // Semana: total, mejor producto y mejor día (últimos 28 días).
     const s7 = ventas.filter((v) => v.t >= Date.now() - 7 * 864e5);
     const porProd = {};
@@ -1350,14 +1378,14 @@
     const monto = num($('gMonto').value), concepto = $('gConcepto').value.trim();
     if (!concepto || isNaN(monto) || monto <= 0) return Core.toast('Escribe el concepto y el monto');
     const g = { id: Core.uid(), concepto, monto, fecha: $('gFecha').value || hoy() };
-    gastos.push(g); subirReg('gasto', g);
+    gastos.push(g); subirReg('gasto', g).then(() => renderFinanzas());  // G243: con el gasto ya en la base, se recalcula
     db.set('gastos', gastos); $('gConcepto').value = ''; $('gMonto').value = '';
     renderFinanzas(); Core.toast('Gasto agregado');
   };
   $('fGastos').onclick = async (e) => {
     const id = (e.target.closest('button, a') || e.target).dataset.g;
     if (!id || !await Core.confirmar('¿Eliminar este gasto?')) return;
-    gastos = gastos.filter((g) => g.id !== id); db.set('gastos', gastos); renderFinanzas(); subirReg('gasto', { id }, true);
+    gastos = gastos.filter((g) => g.id !== id); db.set('gastos', gastos); renderFinanzas(); subirReg('gasto', { id }, true).then(() => renderFinanzas());
   };
   $('bFinCSV').onclick = () => {
     const m0 = inicioMes();

@@ -278,8 +278,11 @@
         <div class="card"><span class="muted">Ventas del mes</span><b id="f-ing">$0</b></div>
         <div class="card"><span class="muted">Costo de lo vendido</span><b id="f-costo">$0</b></div>
         <div class="card"><span class="muted">Gastos del mes</span><b id="f-gastos">$0</b></div>
+        <div class="card hidden" id="f-ivaC"><span class="muted">Guarda para el IVA</span><b id="f-iva">$0</b></div>
         <div class="card"><span class="muted">Ganancia real</span><b id="f-gan">$0</b></div>
       </div>
+      <p class="muted hidden" id="fPlataNota" style="margin:10px 2px 0"></p>
+      <div class="card plata hidden" id="fPlata" style="margin-top:14px"></div>
       <div class="card" style="margin-top:14px">
         <h2><span class="ic-e"><svg><use href="#ic-calendario"/></svg></span>Resumen de la semana</h2>
         <ul class="list" id="fSemana"></ul>
@@ -344,6 +347,7 @@
 <script defer fetchpriority="high" src="../../shared/config.js"></script>
 <script defer fetchpriority="high" src="../../shared/vendor/supabase.js"></script>
 <script defer fetchpriority="high" src="../../shared/cuenta.js"></script>
+<script defer fetchpriority="high" src="../../shared/plata.js"></script>
 <script defer fetchpriority="high" src="app.js"></script>
 <script defer fetchpriority="high" src="../../shared/instalar.js"></script>
 <script defer fetchpriority="high" src="../../shared/barra.js"></script>

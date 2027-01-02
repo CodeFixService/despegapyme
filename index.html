@@ -402,6 +402,7 @@ window.CFX_PIDE = { sesion: 'cfx-auth', lista: (id) => {
       <div class="card" id="hoyHacer"><div class="row" style="align-items:center;margin-bottom:6px"><h2 style="flex:2;margin:0"><span class="ic-e verde"><svg><use href="#ic-ok"/></svg></span>Qué hacer hoy</h2>
         <button class="alt small" id="hoyAyuda" type="button" style="flex:none"><span class="ic-e"><svg><use href="#ic-ayuda"/></svg></span>Ayuda</button></div><ul class="list" id="hoyHacerL"></ul></div>
       <div class="stats" id="hoyStats"></div>
+      <div class="card hidden" id="hoyPlata"></div><!-- G243 💰 Tu plata real (shared/plata.js; solo el dueño) -->
       <div class="card hidden" id="hoyStock" style="border-color:#f59e0b"></div>
       <div class="card hidden" id="hoyRecuperar"><h2><span class="ic-e"><svg><use href="#ic-lupa"/></svg></span>Para vender más</h2><p class="muted" id="hoyRecuperarC" style="margin-top:-4px"></p><div id="hoyRecuperarL"></div></div>
       <div id="hoySinMedio"></div>
@@ -619,6 +620,7 @@ window.CFX_PIDE = { sesion: 'cfx-auth', lista: (id) => {
 <script defer fetchpriority="high" src="shared/vendor/supabase.js"></script>
 <script defer fetchpriority="high" src="shared/cuenta.js"></script>
 <script defer fetchpriority="high" src="shared/qr.js"></script>
+<script defer fetchpriority="high" src="shared/plata.js"></script>
 <script type="module">
 // QA 1.2 · Íconos escritos en el código (núcleo iconos.js, cargado en el <head>): IC('carro') → <span class="ic-e"><svg>…</svg></span>
 const IC = (n, c) => CodeFixIconos.ic(n, c);
@@ -1031,6 +1033,8 @@ try {
     $('hoyVenderPro').classList.toggle('hidden', Cuenta.puede('redes'));
     $('hoyVenderPro').innerHTML = acc.mods ? IC('apps', 'solo') : 'PRO';
     $('hoyLink').value = hoyLink; $('hoyVer').href = hoyLink;
+    $('hoyPlata').classList.toggle('hidden', !dueno || !window.CFX_PLATA);
+    if (dueno && window.CFX_PLATA) CFX_PLATA.tarjeta($('hoyPlata'));
     if (!dueno) { $('hoyFalta').classList.add('hidden'); tour(false); return; }
     let t = {};
     try { t = await Cuenta.rpc('tienda_info', { p_negocio: acc.id }) || {}; } catch (e) { /* sin red */ }
@@ -1130,6 +1134,7 @@ try {
   const PASOS = [
     { el: '#hoyHacer', t: '✅ Qué hacer hoy', x: 'Tus tareas del día en orden: toca una y te lleva directo a resolverla.' },
     { el: '#hoyStats', t: '📊 Tus números', x: 'Pedidos, pagos y calificación de un vistazo. Toca un número para ver el detalle.' },
+    { el: '#hoyPlata', t: '💰 Tu plata real', x: 'Cuánto ganaste de verdad: ya descuenta costos, IVA y gastos.' },
     { el: '#hoyFalta', t: '🚀 Tu tienda en 5 minutos', x: 'Completa estos pasos y tu tienda queda lista para vender.' },
     { el: '#hoyTienda', t: '🔗 Tu tienda', x: 'Comparte tu link por WhatsApp o imprime el QR para que te pidan.' },
     { el: '#cMiCaja', t: '🧮 Mi Caja', x: 'Tus productos, inventario, ventas en el local y finanzas.' },
