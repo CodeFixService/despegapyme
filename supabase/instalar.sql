@@ -23374,8 +23374,10 @@ where clave = 'modulos_venta' and valor #>> '{packs,completo,nombre}' = '💎 Co
 
 -- ---------- G243 (parte 1) 🧾 NOTA DE CRÉDITO: base para anular una venta o pedido que ya tiene boleta (39) o factura (33) ----------
 -- · Una nota por documento (negocio + tipo + folio). Guarda copia de todo: la venta de la Caja se borra al anular.
--- · Solo anulación completa y solo folio MANUAL (se emite en sii.cl y se anota el N°). La emisión automática por OpenFactura (tipo 61)
---   queda fuera hasta confirmar su formato en la documentación oficial: notas_credito_listar() responde 'auto': false.
+-- · Solo anulación completa. Con OpenFactura se emite sola (tipo 61, código 1 = anula); sin OpenFactura se hace en sii.cl y se anota el N°.
+-- · Formato según docsapi-openfactura.haulmer.com y el Formato DTE 2.5 del SII: MntBruto sirve en el 61 y, si la boleta no dice quién compró,
+--   el receptor es el propio emisor (pregunta frecuente 001.380.6571.004 del SII).
+-- · OpenFactura recuerda la llave de idempotencia solo 24 horas: por eso el intento se anota ANTES de enviar y, pasado ese plazo, no se reenvía a ciegas.
 create table if not exists public.notas_credito (
   id         uuid primary key default gen_random_uuid(),
   negocio_id uuid not null references public.profiles (id) on delete cascade,
@@ -23396,6 +23398,8 @@ create table if not exists public.notas_credito (
   emitida_at timestamptz,
   unique (negocio_id, tipo_doc, folio_doc)
 );
+alter table public.notas_credito add column if not exists token text;            -- seguimiento de OpenFactura
+alter table public.notas_credito add column if not exists intento_at timestamptz; -- envío sin respuesta segura
 create index if not exists notas_credito_lista on public.notas_credito (negocio_id, estado, created_at desc);
 create unique index if not exists notas_credito_folio on public.notas_credito (negocio_id, folio) where folio is not null;
 alter table public.notas_credito enable row level security;
@@ -23455,7 +23459,7 @@ create or replace function public._nota_credito_json(n public.notas_credito) ret
 language sql stable set search_path = '' as $$
   select jsonb_build_object('id', n.id, 'origen', n.origen, 'ref', n.ref, 'tipo_doc', n.tipo_doc, 'folio_doc', n.folio_doc, 'fecha_doc', n.fecha_doc,
     'total', n.total, 'lineas', n.lineas, 'receptor', n.receptor, 'motivo', n.motivo, 'estado', n.estado, 'folio', n.folio, 'url', n.url,
-    'error', n.error, 'creada', n.created_at, 'emitida', n.emitida_at)
+    'error', n.error, 'dudosa', n.estado = 'pendiente' and (n.intento_at is not null or n.token is not null), 'creada', n.created_at, 'emitida', n.emitida_at)
 $$;
 
 -- Deja la nota pendiente (null = sin boleta, nada que hacer). Interna y sin revisar permisos: la usa también la cancelación de un pedido por el cliente.
@@ -23478,7 +23482,13 @@ language sql stable security definer set search_path = '' as $$
     and public.negocio_de(auth.uid()) is not null
 $$;
 
--- ¿Tiene boleta o factura en la base? { doc: {tipo, folio, fecha, total…} | null, nota: {…} | null }
+-- ¿La tienda emite con OpenFactura?
+create or replace function public._nota_credito_auto(p_negocio uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.boleta_cuentas c where c.owner_id = p_negocio and c.modo = 'openfactura' and c.apikey is not null)
+$$;
+
+-- ¿Tiene boleta o factura en la base? { auto, doc: {tipo, folio, fecha, total…} | null, nota: {…} | null }
 create or replace function public.nota_credito_ver(p_origen text, p_ref text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare g uuid := public.negocio_de(auth.uid()); d jsonb; n public.notas_credito;
@@ -23488,7 +23498,7 @@ begin
   if d is not null then
     select * into n from public.notas_credito where negocio_id = g and tipo_doc = (d ->> 'tipo')::int and folio_doc = d ->> 'folio';
   end if;
-  return jsonb_build_object('doc', d, 'nota', case when n.id is not null then public._nota_credito_json(n) end);
+  return jsonb_build_object('auto', public._nota_credito_auto(g), 'doc', d, 'nota', case when n.id is not null then public._nota_credito_json(n) end);
 end $$;
 
 -- Crea la nota pendiente. Repetir devuelve la misma. Sin documento: { ok: true, sin_boleta: true }.
@@ -23511,7 +23521,7 @@ begin
   if n.id is null or not public._nota_credito_puede(n.origen) then raise exception 'Sin permiso'; end if;
   if f is null and trim(coalesce(p_folio, '')) <> '' then raise exception 'Escribe solo el N° (folio) de la nota de crédito'; end if;
   if length(f) > 10 then raise exception 'Folio no válido'; end if;
-  if n.url is not null then raise exception 'Esta nota la emitió OpenFactura: no se cambia'; end if;
+  if n.estado = 'emitida' and n.token is not null then raise exception 'Esta nota la emitió OpenFactura: no se cambia'; end if;
   if exists (select 1 from public.notas_credito where negocio_id = n.negocio_id and folio = f and id <> n.id) then
     raise exception 'Ese N° ya está anotado en otra nota de crédito';
   end if;
@@ -23520,22 +23530,126 @@ begin
   return jsonb_build_object('ok', true, 'nota', public._nota_credito_json(n));
 end $$;
 
--- Lista de la tienda (pendientes primero), solo lo que esta persona puede resolver. auto = ¿se puede emitir por OpenFactura? (hoy no).
+-- El documento 61: mismas líneas y montos del anulado (con IVA, MntBruto = 1) + Referencia con código 1.
+create or replace function public._nota_credito_dte(n public.notas_credito, c public.boleta_cuentas) returns jsonb
+language plpgsql stable set search_path = '' as $$
+declare x public.pedidos; lin jsonb; d jsonb; doc text := case n.tipo_doc when 33 then 'factura' else 'boleta' end || ' N° ' || n.folio_doc;
+begin
+  x.total := n.total;
+  x.factura := coalesce(n.receptor, jsonb_build_object('rut', c.rut, 'razon', c.razon, 'giro', left(c.giro, 40), 'direccion', c.direccion, 'comuna', c.comuna));
+  if n.origen = 'pedido' then lin := n.lineas;
+  else
+    select jsonb_agg(jsonb_build_object('nombre', i ->> 'nombre', 'cant', (i ->> 'cant')::numeric, 'subtotal', round((i ->> 'cant')::numeric * (i ->> 'precio')::numeric)))
+      into lin from jsonb_array_elements(n.lineas) i where i ->> 'cant' ~ '^\d+(\.\d+)?$' and i ->> 'precio' ~ '^\d+(\.\d+)?$';
+    if coalesce((select sum((i ->> 'subtotal')::numeric) from jsonb_array_elements(lin) i), -1) <> n.total then lin := null; end if;
+  end if;
+  if lin is null or jsonb_array_length(lin) = 0 then
+    lin := jsonb_build_array(jsonb_build_object('nombre', 'Anula ' || doc, 'cant', 1, 'subtotal', n.total));
+  end if;
+  x.lineas := lin;
+  d := public.boleta_dte(x, c);
+  d := jsonb_set(d, '{response}', '["FOLIO"]'::jsonb);
+  d := jsonb_set(d, '{dte,Encabezado,IdDoc,TipoDTE}', '61'::jsonb);
+  return jsonb_set(d, '{dte,Referencia}', jsonb_build_array(jsonb_build_object('NroLinRef', 1, 'TpoDocRef', n.tipo_doc::text, 'FolioRef', n.folio_doc,
+    'FchRef', to_char(n.fecha_doc, 'YYYY-MM-DD'), 'CodRef', 1, 'RazonRef', left(coalesce(nullif(n.motivo, ''), 'Anula ' || doc), 90))));
+end $$;
+
+-- Folio de un documento ya emitido, por su token (cuando se perdió la respuesta).
+create or replace function public._of_folio(p_key text, p_token text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare st int; c text;
+begin
+  if coalesce(p_token, '') !~ '^[A-Za-z0-9_-]{16,128}$' then return null; end if;
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT', '10');
+  execute 'select status, content from extensions.http(row($1, $2, $3, null, null)::extensions.http_request)' into st, c
+    using 'GET', 'https://api.haulmer.com/v2/dte/document/' || p_token || '/json', array[row('apikey', p_key)::extensions.http_header];
+  if st <> 200 then return null; end if;
+  return nullif(nullif(c::jsonb #>> '{json,Encabezado,IdDoc,Folio}', ''), '0');
+exception when others then return null;
+end $$;
+
+-- Deja la nota emitida. Si ese N° ya estaba anotado a mano en otra, guarda el token y avisa (lo emitido nunca se pierde).
+create or replace function public._nota_credito_lista(p_id uuid, p_folio text, p_token text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare n public.notas_credito;
+begin
+  begin
+    update public.notas_credito set folio = left(p_folio, 20), estado = 'emitida', emitida_at = now(), token = coalesce(p_token, token), error = null, intento_at = null
+      where id = p_id returning * into n;
+  exception when unique_violation then
+    update public.notas_credito set token = coalesce(p_token, token), error = 'Salió con el N° ' || p_folio || ', pero ese N° está anotado en otra nota: corrige la otra y vuelve a intentar'
+      where id = p_id returning * into n;
+    return jsonb_build_object('ok', false, 'error', n.error, 'nota', public._nota_credito_json(n));
+  end;
+  return jsonb_build_object('ok', true, 'nota', public._nota_credito_json(n));
+end $$;
+
+-- Emite la nota en OpenFactura. Respuestas: { ok: true, nota } · { ok: false, paso: true } = intento anotado, llamar otra vez ·
+-- { ok: false, revisar: true, error } = un envío de hace más de 23 h quedó sin respuesta: revisar en OpenFactura y repetir con p_revisado · { ok: false, error }.
+create or replace function public.nota_credito_emitir(p_id uuid, p_revisado boolean default false) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare n public.notas_credito; c public.boleta_cuentas; r jsonb; f text; e text; st int; cod text; tk text;
+begin
+  select * into n from public.notas_credito where id = p_id and negocio_id = public.negocio_de(auth.uid()) for update;
+  if n.id is null or not public._nota_credito_puede(n.origen) then raise exception 'Sin permiso'; end if;
+  if n.estado = 'emitida' then return jsonb_build_object('ok', true, 'nota', public._nota_credito_json(n)); end if;
+  select * into c from public.boleta_cuentas where owner_id = n.negocio_id;
+  if c.owner_id is null or c.modo <> 'openfactura' or c.apikey is null then
+    return jsonb_build_object('ok', false, 'error', 'Conecta OpenFactura en Ajustes → 🧾 Boletas, o haz la nota en sii.cl y anota su N°');
+  end if;
+  if n.token is not null then  -- ya salió: solo falta leer su N°, nunca se envía de nuevo
+    f := public._of_folio(c.apikey, n.token);
+    if f is not null then return public._nota_credito_lista(n.id, f, n.token); end if;
+    return jsonb_build_object('ok', false, 'error', 'La nota ya salió en OpenFactura, pero no se pudo leer su N°. Intenta en un momento o anótalo a mano');
+  end if;
+  if c.acteco is null then return jsonb_build_object('ok', false, 'error', 'Para la nota de crédito pon tu código de actividad (Acteco) en Ajustes → 🧾 Boletas'); end if;
+  if round(n.total) < 1 then return jsonb_build_object('ok', false, 'error', 'El documento no tiene monto'); end if;
+  if n.intento_at < now() - interval '23 hours' and not coalesce(p_revisado, false) then
+    return jsonb_build_object('ok', false, 'revisar', true, 'error', 'Un envío anterior quedó sin respuesta. Revisa en OpenFactura si la nota de crédito ya salió: si está, anota su N°');
+  end if;
+  if n.intento_at is null or n.intento_at < now() - interval '23 hours' then
+    update public.notas_credito set intento_at = now() where id = n.id;
+    return jsonb_build_object('ok', false, 'paso', true);
+  end if;
+  r := public.of_api(c.apikey, public._nota_credito_dte(n, c), 'cfx-nc-' || n.id::text);
+  st := coalesce((r ->> 'status')::int, 0); cod := coalesce(r #>> '{body,error,code}', '');
+  f := nullif(coalesce(r #>> '{body,FOLIO}', r #>> '{body,folio}'), '');
+  tk := coalesce(r #>> '{body,TOKEN}', case when cod = 'OF-06' then r #>> '{body,error,token}' end);
+  if st in (200, 201) and f is not null then return public._nota_credito_lista(n.id, f, tk); end if;
+  if tk is not null then  -- emitida (ahora o en un intento anterior) sin N° en la respuesta
+    f := public._of_folio(c.apikey, tk);
+    if f is not null then return public._nota_credito_lista(n.id, f, tk); end if;
+    update public.notas_credito set token = tk, error = 'La nota ya salió en OpenFactura, pero falta leer su N°' where id = n.id;
+    return jsonb_build_object('ok', false, 'error', 'La nota ya salió en OpenFactura, pero no se pudo leer su N°. Intenta en un momento o anótalo a mano');
+  end if;
+  e := case when st in (401, 403) then 'OpenFactura no aceptó la API key'
+    when st = 0 then 'No se pudo conectar con OpenFactura. Vuelve a intentar: no se emite dos veces'
+    else coalesce(r #>> '{body,error,message}', r #>> '{body,message}', 'OpenFactura respondió ' || st)
+      || coalesce(': ' || (select string_agg(concat_ws(' ', i ->> 'field', i ->> 'issue'), ' · ')
+           from jsonb_array_elements(case when jsonb_typeof(r #> '{body,error,details}') = 'array' then r #> '{body,error,details}' else '[]'::jsonb end) i), '') end;
+  -- Solo un rechazo por los datos asegura que no salió; cualquier otra falla deja el intento anotado.
+  update public.notas_credito set error = left(e, 300), intento_at = case when st = 400 and cod in ('OF-01', 'OF-02', 'OF-05', 'OF-08', 'OF-09', 'OF-10', 'OF-20') then null else intento_at end
+    where id = n.id;
+  return jsonb_build_object('ok', false, 'error', left(e, 300));
+end $$;
+
+-- Lista de la tienda (pendientes primero), solo lo que esta persona puede resolver. auto = ¿se puede emitir por OpenFactura?
 create or replace function public.notas_credito_listar() returns jsonb
 language sql stable security definer set search_path = '' as $$
   with v as (select n from public.notas_credito n where n.negocio_id = public.negocio_de(auth.uid())
     and ((n.origen = 'caja' and public._nota_credito_puede('caja')) or (n.origen = 'pedido' and public._nota_credito_puede('pedido'))))
-  select jsonb_build_object('auto', false, 'pendientes', (select count(*) from v where (v.n).estado = 'pendiente'),
+  select jsonb_build_object('auto', public._nota_credito_auto(public.negocio_de(auth.uid())), 'pendientes', (select count(*) from v where (v.n).estado = 'pendiente'),
     'notas', coalesce((select jsonb_agg(public._nota_credito_json(q.n) order by (q.n).estado desc, (q.n).created_at desc)
       from (select v.n from v order by (v.n).estado desc, (v.n).created_at desc limit 300) q), '[]'::jsonb))
 $$;
 
 revoke all on function public._nota_credito_doc(uuid, text, text), public._nota_credito_json(public.notas_credito),
-  public._nota_credito_poner(uuid, text, text, text), public._nota_credito_puede(text) from public, anon, authenticated;
+  public._nota_credito_poner(uuid, text, text, text), public._nota_credito_puede(text), public._nota_credito_auto(uuid),
+  public._nota_credito_dte(public.notas_credito, public.boleta_cuentas), public._of_folio(text, text), public._nota_credito_lista(uuid, text, text) from public, anon, authenticated;
 revoke all on function public.nota_credito_ver(text, text), public.nota_credito_crear(text, text, text), public.nota_credito_anotar(uuid, text),
-  public.notas_credito_listar() from public, anon;
+  public.nota_credito_emitir(uuid, boolean), public.notas_credito_listar() from public, anon;
 grant execute on function public.nota_credito_ver(text, text), public.nota_credito_crear(text, text, text), public.nota_credito_anotar(uuid, text),
-  public.notas_credito_listar() to authenticated;
+  public.nota_credito_emitir(uuid, boolean), public.notas_credito_listar() to authenticated;
 
 -- ---------- G243 (parte 3) 🧾 PEDIDO CANCELADO CON BOLETA O FACTURA: su nota de crédito queda pendiente sola ----------
 -- Cancele quien cancele (tienda, equipo o cliente) y también si el folio llega cuando ya estaba cancelado. El cliente no ve nada de esto.

@@ -135,8 +135,8 @@
     const local = (venta.boleta && venta.boleta.folio) || '';
     try {
       const r = (await Cuenta.rpc('nota_credito_ver', { p_origen: 'caja', p_ref: String(venta.id) })) || {};
-      if (r.doc) return { folio: r.doc.folio, nota: r.nota };
-      return local ? { folio: local } : null;
+      if (r.doc) return { folio: r.doc.folio, nota: r.nota, auto: !!r.auto };
+      return local ? { folio: local, auto: !!r.auto } : null;
     } catch (e) {
       if (local) throw new Error(sinRedMsg(e) ? 'esta venta tiene la boleta N° ' + local + ' y sin internet no se puede guardar su nota de crédito. Conéctate e intenta de nuevo.'
         : sinBase(e) ? 'esta venta tiene la boleta N° ' + local + ' y para guardar su nota de crédito falta actualizar la base de datos.' : e.message);
@@ -159,6 +159,20 @@
     if (!n) throw new Error('no se pudo guardar la nota de crédito. Intenta de nuevo.');
     return n;
   }
+  // Emite la nota en OpenFactura. → '' = emitida · texto = por qué quedó pendiente. La base anota el intento antes de enviar (paso): nunca sale dos veces.
+  async function emitirNota(n) {
+    const pide = (rev) => Cuenta.rpc('nota_credito_emitir', { p_id: n.id, p_revisado: !!rev });
+    try {
+      Core.toast('🧾 Emitiendo la nota de crédito…');
+      let r = await pide(), rev = false;
+      if (r && r.revisar) {
+        if (!await Core.confirmar(r.error + '. ¿Ya revisaste y NO está?')) return r.error;
+        rev = true; r = await pide(rev);
+      }
+      if (r && r.paso) r = await pide(rev);
+      return r && r.ok ? '' : (r && r.error) || 'OpenFactura no respondió';
+    } catch (e) { return sinRedMsg(e) ? 'se cortó la conexión. Vuelve a intentar desde Más → 🧾 Boletas: no se emite dos veces' : e.message; }
+  }
   // Pregunta y anula. → null = no quiso (o ya se está anulando) · texto = aviso ('' = todo bien). sinPreguntar: "Deshacer" ya es la confirmación, salvo si hay boleta.
   let preguntando = false;
   async function pedirAnular(id, sinPreguntar) {
@@ -172,8 +186,8 @@
       } else if (b.nota && b.nota.estado === 'emitida') {
         if (!await Core.confirmar('Esta venta tiene la boleta N° ' + b.folio + ' y ya tiene su nota de crédito' + (b.nota.folio ? ' N° ' + b.nota.folio : '') + '. ¿Anular la venta? El stock vuelve solo.')) return null;
       } else {
-        const ANOTAR = 'Anular y anotar el N° de la nota', DEJAR = 'Anular y dejarla pendiente';
-        const q = Core.elegir('Esta venta tiene la boleta N° ' + b.folio + '. Para anularla en el SII falta la nota de crédito (se hace en sii.cl).', [ANOTAR, DEJAR]);
+        const EMITIR = 'Anular y emitir la nota', ANOTAR = 'Anular y anotar el N° de la nota', DEJAR = 'Anular y dejarla pendiente';
+        const q = Core.elegir('Esta venta tiene la boleta N° ' + b.folio + '. Para anularla en el SII falta la nota de crédito' + (b.auto ? '.' : ' (se hace en sii.cl).'), b.auto ? [EMITIR, ANOTAR, DEJAR] : [ANOTAR, DEJAR]);
         const hoja = [...document.querySelectorAll('dialog[open]')].pop(), el = [...document.querySelectorAll('.elegir')].pop();
         if (hoja && el) hoja.appendChild(el);  // "Deshacer" del asistente: su hoja es un diálogo y taparía las opciones
         const op = await q; if (!op) return null;
@@ -189,6 +203,10 @@
         if (num) {
           try { await Cuenta.rpc('nota_credito_anotar', { p_id: n.id, p_folio: num }); aviso = ''; }
           catch (e) { aviso = 'Venta anulada, pero la nota de crédito quedó pendiente: ' + e.message; }
+        }
+        if (op === EMITIR) {  // primero se anula y al final se emite: un documento del SII no se puede deshacer
+          const stock = await anularVenta(id), mal = await emitirNota(n);
+          return [mal ? 'Venta anulada, pero la nota de crédito quedó pendiente: ' + mal + '.' : 'Venta anulada y nota de crédito emitida.', stock].filter(Boolean).join(' ');
         }
       }
       const stock = await anularVenta(id);
