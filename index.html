@@ -1284,7 +1284,7 @@ try {
     } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); e.target.disabled = false; }
   };
   /* ---------- G243 🧾 Notas de crédito: ventas y pedidos anulados que ya tenían boleta o factura. Pendientes arriba; las hechas, plegadas.
-     Se hacen en sii.cl y aquí se anota el N° (la emisión automática todavía no existe: notas_credito_listar → auto: false). ---------- */
+     Con OpenFactura (notas_credito_listar → auto: true) se emiten aquí; si no, se hacen en sii.cl y se anota el N°. ---------- */
   function notasEquipo() { const n = $('cNotas'); n.classList.add('card'); $('cBoleta').after(n); return n; }
   let NOTAS = [];
   async function cargarNotas() {
@@ -1306,17 +1306,35 @@ try {
         (c.rut ? '<div class="muted">' + e(c.razon || '') + ' · RUT ' + e(c.rut) + '</div>' : '') +
         ((n.lineas || []).length ? '<details class="guia" style="margin:4px 0 0"><summary>Ver productos</summary>' + n.lineas.map((l) => '<div class="muted">' + e((l.cant || 1) + ' × ' + (l.nombre || 'Producto')) + ' — ' + e(pesos(l.subtotal != null ? l.subtotal : (l.precio || 0) * (l.cant || 1))) + '</div>').join('') + '</details>' : '') +
         '</div>' + (n.url ? '<a class="btn small alt" target="_blank" rel="noopener" href="' + e(CFX_URL(n.url)) + '">Ver</a>'
-          : '<button type="button" class="small' + (hecha ? ' alt' : '') + '" data-nota="' + e(n.id) + '">' + (hecha ? 'Cambiar N°' : 'Anotar N°') + '</button>') + '</li>';
+          : (r.auto === true && !hecha ? '<button type="button" class="small" data-nota="' + e(n.id) + '" data-emitir="1">Emitir</button>' : '') +
+            '<button type="button" class="small' + (hecha || r.auto === true ? ' alt' : '') + '" data-nota="' + e(n.id) + '">' + (hecha ? 'Cambiar N°' : 'Anotar N°') + '</button>') + '</li>';
     };
     const pend = NOTAS.filter((n) => n.estado !== 'emitida'), hechas = NOTAS.filter((n) => n.estado === 'emitida');
     z.innerHTML = '<h3 style="margin:8px 0 4px">' + IC('recibo') + 'Notas de crédito' + (pend.length ? ' · ' + (Number(r.pendientes) || pend.length) + (pend.length === 1 ? ' pendiente' : ' pendientes') : '') + '</h3>' +
-      (pend.length ? '<p class="muted" style="margin:0 0 4px">Hazla en sii.cl por el total de la boleta o factura y anota aquí su N°.</p><ul class="list">' + pend.map(fila).join('') + '</ul>'
+      (pend.length ? '<p class="muted" style="margin:0 0 4px">' + (r.auto === true ? 'Toca Emitir y sale con tu OpenFactura. Si ya la hiciste, anota su N°.' : 'Hazla en sii.cl por el total de la boleta o factura y anota aquí su N°.') + '</p><ul class="list">' + pend.map(fila).join('') + '</ul>'
         : '<p class="muted" style="margin:0 0 4px">' + IC('ok', 'verde') + 'No tienes pendientes.</p>') +
       (hechas.length ? '<details class="guia" style="margin-bottom:12px"><summary>Ya hechas (' + hechas.length + ')</summary><ul class="list">' + hechas.map(fila).join('') + '</ul></details>' : '');
     z.classList.remove('hidden');
   }
+  // paso: la base primero anota el intento y hay que llamar de nuevo. revisar: pudo haber salido → solo se repite si la tienda revisó que NO salió.
+  async function emitirNota(b, n) {
+    const doc = (n.tipo_doc === 33 ? 'factura' : 'boleta') + ' N° ' + n.folio_doc;
+    if (!await Core.confirmar('¿Emitir la nota de crédito que anula la ' + doc + '? Se envía al SII y no se puede deshacer.')) return;
+    const pedir = async (rev) => { let r = {}; for (let i = 0; i < 3; i++) { r = (await Cuenta.rpc('nota_credito_emitir', { p_id: n.id, p_revisado: rev })) || {}; if (!r.paso) break; } return r; };
+    b.disabled = true;
+    try {
+      let r = await pedir(false);
+      if (r.revisar) {
+        if (!await Core.confirmar((r.error ? r.error + ' ' : '') + '¿Revisaste en OpenFactura que la nota de la ' + doc + ' NO salió? Si salió, cancela y anota su N°.')) { b.disabled = false; return; }
+        r = await pedir(true);
+      }
+      if (!r.ok) throw new Error(r.error || 'No se pudo emitir. Revisa en OpenFactura antes de intentar de nuevo.');
+      Core.toast('🧾 Nota de crédito' + (r.nota && r.nota.folio ? ' N° ' + r.nota.folio : '') + ' emitida'); await cargarNotas(); cargarHoy(Cuenta.account);
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); b.disabled = false; }
+  }
   $('cNotas').onclick = async (ev) => {
     const b = ev.target.closest('[data-nota]'), n = b && NOTAS.find((x) => x.id === b.dataset.nota); if (!n) return;
+    if (b.dataset.emitir) return emitirNota(b, n);
     const t = await Core.pedir('N° (folio) de la nota de crédito que anula la ' + (n.tipo_doc === 33 ? 'factura' : 'boleta') + ' N° ' + n.folio_doc + ':', n.folio || '');
     if (t == null) return;
     const num = String(t).replace(/[\s.]/g, ''); if (num === (n.folio || '')) return;
