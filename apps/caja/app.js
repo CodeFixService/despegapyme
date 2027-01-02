@@ -126,7 +126,75 @@
   // Anular: primero vuelve el stock y recién después se borra la venta (si algo falla, no se borra y se puede reintentar: nunca vuelve dos veces).
   // → texto para avisar ('' = todo bien). Una venta de antes de G220 no dice cuánto bajó: se anula igual y se avisa.
   const anulando = new Set();
-  async function anularVenta(id) {
+  // G243 🧾 Venta con boleta SII: al anularla falta la nota de crédito. La boleta puede estar solo en la base o solo en este teléfono: se miran las dos.
+  const sinRedMsg = (e) => !navigator.onLine || /sin conexi|fetch|network|timeout|abort/i.test((e && e.message) || '');
+  const sinBase = (e) => /no existe public|could not find|does not exist|schema cache/i.test((e && e.message) || '');
+  // → { folio, nota } · null = sin boleta · { dudosa } = sin internet y este teléfono no sabe de ninguna: se revisa sola al volver la red.
+  async function boletaDe(venta) {
+    if (esCliente) return null;
+    const local = (venta.boleta && venta.boleta.folio) || '';
+    try {
+      const r = (await Cuenta.rpc('nota_credito_ver', { p_origen: 'caja', p_ref: String(venta.id) })) || {};
+      if (r.doc) return { folio: r.doc.folio, nota: r.nota };
+      return local ? { folio: local } : null;
+    } catch (e) {
+      if (local) throw new Error(sinRedMsg(e) ? 'esta venta tiene la boleta N° ' + local + ' y sin internet no se puede guardar su nota de crédito. Conéctate e intenta de nuevo.'
+        : sinBase(e) ? 'esta venta tiene la boleta N° ' + local + ' y para guardar su nota de crédito falta actualizar la base de datos.' : e.message);
+      if (sinRedMsg(e)) return { dudosa: true };
+      if (sinBase(e) || /sin permiso/i.test(e.message || '')) return null;  // igual que antes de G243
+      throw e;
+    }
+  }
+  // Guarda la nota pendiente (repetir no duplica). Siempre ANTES de borrar la venta: si no queda guardada, la venta no se anula.
+  async function guardarNota(venta, folio) {
+    const ref = String(venta.id), crear = async () => ((await Cuenta.rpc('nota_credito_crear', { p_origen: 'caja', p_ref: ref, p_motivo: 'Anulación de la venta' })) || {}).nota;
+    const v = Object.assign({}, venta, { boleta: venta.boleta && venta.boleta.folio ? venta.boleta : { folio } });
+    await subirReg('venta', v);  // la base copia de ahí los productos
+    let n = await crear();
+    if (!n) {  // la boleta estaba solo en el teléfono y la venta no alcanzó a subir: se anota su folio (con folio nunca se emite otra)
+      const r = await Cuenta.rpc('boleta_caja', { p: { venta: ref, items: venta.items.map((l) => ({ nombre: l.nombre, cant: l.cant, precio: l.precio })), folio: String(folio) } });
+      if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo guardar la boleta');
+      n = await crear();
+    }
+    if (!n) throw new Error('no se pudo guardar la nota de crédito. Intenta de nuevo.');
+    return n;
+  }
+  // Pregunta y anula. → null = no quiso (o ya se está anulando) · texto = aviso ('' = todo bien). sinPreguntar: "Deshacer" ya es la confirmación, salvo si hay boleta.
+  let preguntando = false;
+  async function pedirAnular(id, sinPreguntar) {
+    const venta = ventas.find((v) => v.id === id); if (preguntando || !venta) return null;
+    preguntando = true;
+    try {
+      const b = await boletaDe(venta); let aviso = '';
+      if (!b || b.dudosa) {
+        if (!sinPreguntar && !await Core.confirmar('¿Anular esta venta? El stock vuelve solo.')) return null;
+        if (b && COLA) await escribir('nota_credito_crear', { p_origen: 'caja', p_ref: String(id), p_motivo: 'Anulación de la venta' }, '🧾 Revisar boleta de la venta anulada');
+      } else if (b.nota && b.nota.estado === 'emitida') {
+        if (!await Core.confirmar('Esta venta tiene la boleta N° ' + b.folio + ' y ya tiene su nota de crédito' + (b.nota.folio ? ' N° ' + b.nota.folio : '') + '. ¿Anular la venta? El stock vuelve solo.')) return null;
+      } else {
+        const ANOTAR = 'Anular y anotar el N° de la nota', DEJAR = 'Anular y dejarla pendiente';
+        const q = Core.elegir('Esta venta tiene la boleta N° ' + b.folio + '. Para anularla en el SII falta la nota de crédito (se hace en sii.cl).', [ANOTAR, DEJAR]);
+        document.querySelectorAll('.elegir').forEach((d) => { d.style.zIndex = '2147483000'; });  // también sobre la hoja del asistente
+        const op = await q; if (!op) return null;
+        let num = '';
+        if (op === ANOTAR) {
+          const t = await Core.pedir('N° (folio) de la nota de crédito que hiciste en sii.cl:', '');
+          if (t == null) return null;
+          num = t.replace(/[\s.]/g, '');
+          if (!/^\d{1,10}$/.test(num)) throw new Error('escribe solo el N° de la nota de crédito.');
+        }
+        const n = await guardarNota(venta, b.folio);
+        aviso = 'Venta anulada. Queda pendiente la nota de crédito de la boleta N° ' + n.folio_doc + '.';
+        if (num) {
+          try { await Cuenta.rpc('nota_credito_anotar', { p_id: n.id, p_folio: num }); aviso = ''; }
+          catch (e) { aviso = 'Venta anulada, pero la nota de crédito quedó pendiente: ' + e.message; }
+        }
+      }
+      const stock = await anularVenta(id);
+      return [aviso, stock].filter(Boolean).join(' ');
+    } finally { preguntando = false; }
+  }
+  async function anularVenta(id) {  // siempre a través de pedirAnular (revisa la boleta)
     const venta = ventas.find((v) => v.id === id); if (!venta || anulando.has(id)) return '';
     anulando.add(id);
     try {
@@ -1122,8 +1190,8 @@
     const bo = e.target.closest('[data-bol]');
     if (bo) return boletaVenta(bo.dataset.bol, bo);
     const id = (e.target.closest('button, a') || e.target).dataset.id;
-    if (!id || !await Core.confirmar('¿Anular esta venta? El stock vuelve solo.')) return;
-    try { Core.toast((await anularVenta(id)) || '↩️ Venta anulada y stock devuelto'); }
+    if (!id) return;
+    try { const r = await pedirAnular(id); if (r != null) Core.toast(r || '↩️ Venta anulada y stock devuelto'); }
     catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'caja'); Core.toast('⚠️ No se anuló: ' + (x.message || x)); }
   };
   if (window.CFX_LIMPIAR && !esCliente) CFX_LIMPIAR.boton($('r-limpiar'), { nombre: 'Ventas', borrar: () => { ventas.forEach((v) => subirReg('venta', { id: v.id }, true)); ventas = []; db.set('ventas', ventas); },
@@ -1300,7 +1368,9 @@
         G.gasto ? {} : { gasto: equipo ? 'Los gastos los anota el dueño de la tienda.' : 'Los gastos son de la versión Pro.' }, G.venta ? {} : { venta: 'Tu rol es bodega: las ventas las hace un vendedor.' }),
       deshacer: async (o) => {
         if (o.tipo === 'gasto') { gastos = gastos.filter((g) => g.id !== o.id); db.set('gastos', gastos); renderFinanzas(); await subirReg('gasto', { id: o.id }, true); return; }
-        const nota = await anularVenta(o.id); if (nota) Core.toast('⚠️ ' + nota);
+        if (!ventas.some((v) => v.id === o.id)) return;
+        const nota = await pedirAnular(o.id, true); if (nota == null) throw new Error('La venta no se anuló');
+        if (nota) Core.toast('⚠️ ' + nota);
       } });
     // Viene de otra página con la frase dicha: se abre aquí, lista para confirmar.
     let fr = ''; try { fr = sessionStorage.getItem('cfx-ia-frase') || ''; sessionStorage.removeItem('cfx-ia-frase'); } catch (e) { /* sin almacenamiento */ }
