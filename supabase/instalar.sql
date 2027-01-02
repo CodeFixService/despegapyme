@@ -8661,7 +8661,7 @@ grant execute on function public.cfx_es_socio(), public.cfx_socios_lista(), publ
 --   Nada se borra solo: las vacías se borran con un toque; las que tienen datos piden descargar el respaldo y escribir "sí".
 --   cfx_tablas() = las tablas que crea este archivo (la revisa pruebas/inventario.py --verificar).
 -- ---------------------------------------------------------------------
-create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['public.actividad_dia', 'public.app_secrets', 'public.app_settings', 'public.avisos_stock', 'public.bodegas', 'public.boleta_cuentas', 'public.boletas_caja', 'public.caja_bajas', 'public.caja_registros', 'public.calificaciones', 'public.catalog_items', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_avisos_prefs', 'public.cfx_avisos_prueba', 'public.cfx_avisos_push', 'public.cfx_avisos_vistos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_crece_vistos', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fechas_camp', 'public.cfx_fechas_gratis', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_ia_frases', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_avisame', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_pendientes', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_modulos_temporada', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_notas', 'public.cfx_novedades', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_promo_silencio', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_temporadas', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.chx_comunas', 'public.chx_tarifas', 'public.conexiones', 'public.courier_cuentas', 'public.courier_envios', 'public.cupones', 'public.giftcard_usos', 'public.giftcards', 'public.links_pago', 'public.ml_cuentas', 'public.ml_estados', 'public.ml_ventas', 'public.ml_vinculos', 'public.mp_cuentas', 'public.negocio_correo', 'public.notification_reads', 'public.notifications', 'public.pedidos', 'public.planes', 'public.profiles', 'public.proveedores', 'public.publicacion_vistas', 'public.publicaciones', 'public.push_subscriptions', 'public.requests', 'public.sellos', 'public.stock_bodega', 'public.subscribers', 'public.suscripciones', 'public.textos', 'public.user_invites', 'public.variantes', 'public.webhook_envios', 'public.webhooks'] $$;
+create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['public.actividad_dia', 'public.app_secrets', 'public.app_settings', 'public.avisos_stock', 'public.bodegas', 'public.boleta_cuentas', 'public.boletas_caja', 'public.caja_bajas', 'public.caja_registros', 'public.calificaciones', 'public.catalog_items', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_avisos_prefs', 'public.cfx_avisos_prueba', 'public.cfx_avisos_push', 'public.cfx_avisos_vistos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_crece_vistos', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fechas_camp', 'public.cfx_fechas_gratis', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_ia_frases', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_avisame', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_pendientes', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_modulos_temporada', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_notas', 'public.cfx_novedades', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_promo_silencio', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_temporadas', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.chx_comunas', 'public.chx_tarifas', 'public.conexiones', 'public.courier_cuentas', 'public.courier_envios', 'public.cupones', 'public.giftcard_usos', 'public.giftcards', 'public.links_pago', 'public.ml_cuentas', 'public.ml_estados', 'public.ml_ventas', 'public.ml_vinculos', 'public.mp_cuentas', 'public.negocio_correo', 'public.notification_reads', 'public.notas_credito', 'public.notifications', 'public.pedidos', 'public.planes', 'public.profiles', 'public.proveedores', 'public.publicacion_vistas', 'public.publicaciones', 'public.push_subscriptions', 'public.requests', 'public.sellos', 'public.stock_bodega', 'public.subscribers', 'public.suscripciones', 'public.textos', 'public.user_invites', 'public.variantes', 'public.webhook_envios', 'public.webhooks'] $$;
 create or replace function public.cfx_inventario() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r record; n bigint; out jsonb := '[]'::jsonb;
@@ -23371,3 +23371,168 @@ revoke all on function public.cfx_ia_datos_app(uuid, uuid) from public, anon, au
 -- G229 · 3 combos: 🌱 Básico · ⭐ Normal · 💎 Pro (antes 💎 Completo; trae todos los módulos + el plan Pro, mismo precio). Solo si sigue el nombre de fábrica.
 update public.cfx_config set valor = jsonb_set(jsonb_set(valor, '{packs,completo,nombre}', '"💎 Pro"'), '{packs,completo,detalle}', '"Todos los módulos, también los nuevos, y el plan Pro"')
 where clave = 'modulos_venta' and valor #>> '{packs,completo,nombre}' = '💎 Completo';
+
+-- ---------- G243 (parte 1) 🧾 NOTA DE CRÉDITO: base para anular una venta o pedido que ya tiene boleta (39) o factura (33) ----------
+-- · Una nota por documento (negocio + tipo + folio). Guarda copia de todo: la venta de la Caja se borra al anular.
+-- · Solo anulación completa y solo folio MANUAL (se emite en sii.cl y se anota el N°). La emisión automática por OpenFactura (tipo 61)
+--   queda fuera hasta confirmar su formato en la documentación oficial: notas_credito_listar() responde 'auto': false.
+create table if not exists public.notas_credito (
+  id         uuid primary key default gen_random_uuid(),
+  negocio_id uuid not null references public.profiles (id) on delete cascade,
+  origen     text not null check (origen in ('caja', 'pedido')),
+  ref        text not null,                       -- id de la venta de Caja o del pedido
+  tipo_doc   int  not null check (tipo_doc in (33, 39)),
+  folio_doc  text not null,
+  fecha_doc  date not null,
+  total      numeric not null default 0,
+  lineas     jsonb not null default '[]'::jsonb,
+  receptor   jsonb,                               -- solo factura
+  motivo     text,
+  estado     text not null default 'pendiente' check (estado in ('pendiente', 'emitida')),
+  folio      text,
+  url        text,
+  error      text,
+  created_at timestamptz not null default now(),
+  emitida_at timestamptz,
+  unique (negocio_id, tipo_doc, folio_doc)
+);
+create index if not exists notas_credito_lista on public.notas_credito (negocio_id, estado, created_at desc);
+create unique index if not exists notas_credito_folio on public.notas_credito (negocio_id, folio) where folio is not null;
+alter table public.notas_credito enable row level security;
+revoke all on public.notas_credito from anon, authenticated;
+
+-- Fecha real del documento de la Caja: created_at puede ser de un intento fallido anterior.
+alter table public.boletas_caja add column if not exists folio_at timestamptz;
+create or replace function public._boletas_caja_folio_at() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.folio is null then new.folio_at := null;
+  elsif tg_op = 'INSERT' or old.folio is distinct from new.folio then new.folio_at := now(); end if;
+  return new;
+end $$;
+revoke all on function public._boletas_caja_folio_at() from public, anon, authenticated;
+drop trigger if exists boletas_caja_folio_at on public.boletas_caja;
+create trigger boletas_caja_folio_at before insert or update on public.boletas_caja for each row execute function public._boletas_caja_folio_at();
+
+-- El documento emitido de una venta o pedido, SIEMPRE desde la base (null = no tiene). Interna: no revisa quién llama.
+create or replace function public._nota_credito_doc(p_negocio uuid, p_origen text, p_ref text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare x public.pedidos; b public.boletas_caja; d jsonb; tot numeric; f text;
+begin
+  if p_negocio is null or coalesce(p_ref, '') = '' then return null; end if;
+  if p_origen = 'pedido' then
+    select * into x from public.pedidos where id::text = p_ref and negocio_id = p_negocio;
+    if x.id is null or x.boleta_folio is null then return null; end if;
+    return jsonb_build_object('tipo', coalesce(x.boleta_tipo, 39), 'folio', x.boleta_folio,
+      'fecha', (coalesce(x.boleta_at, x.updated_at) at time zone 'America/Santiago')::date, 'total', round(x.total), 'lineas', coalesce(x.lineas, '[]'::jsonb),
+      'receptor', case when x.boleta_tipo = 33 then x.factura end);
+  elsif p_origen = 'caja' then
+    select * into b from public.boletas_caja where negocio_id = p_negocio and venta_id = p_ref;
+    -- La venta subida por el dueño o su equipo (copia de las líneas; y el folio, si solo quedó ahí).
+    select r.datos into d from public.caja_registros r
+      where r.tipo = 'venta' and r.id = p_ref
+        and r.uid in (select p.id from public.profiles p where p.id = p_negocio or (p.negocio_id = p_negocio and p.role = 'equipo'))
+      order by r.borrado, r.actualizado desc limit 1;
+    f := coalesce(b.folio, nullif(left(regexp_replace(coalesce(d #>> '{boleta,folio}', ''), '\D', '', 'g'), 20), ''));
+    if f is null then return null; end if;
+    d := coalesce(d, '{}'::jsonb);
+    if jsonb_typeof(d -> 'items') is distinct from 'array' then d := d || '{"items": []}'::jsonb; end if;
+    if b.folio is not null then tot := b.total;
+    else
+      select coalesce(sum(case when i ->> 'precio' ~ '^\d+(\.\d+)?$' and i ->> 'cant' ~ '^\d+(\.\d+)?$' then round((i ->> 'precio')::numeric * (i ->> 'cant')::numeric) else 0 end), 0)
+        into tot from jsonb_array_elements(d -> 'items') i;
+    end if;
+    return jsonb_build_object('tipo', 39, 'folio', f, 'total', round(tot), 'receptor', null,
+      'fecha', (coalesce(b.folio_at, b.created_at, case when d ->> 't' ~ '^\d{12,14}$' then to_timestamp((d ->> 't')::numeric / 1000) end, now()) at time zone 'America/Santiago')::date,
+      'lineas', (select coalesce(jsonb_agg(jsonb_build_object('nombre', left(coalesce(i ->> 'nombre', 'Producto'), 80), 'cant', i -> 'cant', 'precio', i -> 'precio')), '[]'::jsonb)
+                 from jsonb_array_elements(d -> 'items') i));
+  end if;
+  return null;
+end $$;
+
+-- Lo que ve la app de una nota.
+create or replace function public._nota_credito_json(n public.notas_credito) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object('id', n.id, 'origen', n.origen, 'ref', n.ref, 'tipo_doc', n.tipo_doc, 'folio_doc', n.folio_doc, 'fecha_doc', n.fecha_doc,
+    'total', n.total, 'lineas', n.lineas, 'receptor', n.receptor, 'motivo', n.motivo, 'estado', n.estado, 'folio', n.folio, 'url', n.url,
+    'error', n.error, 'creada', n.created_at, 'emitida', n.emitida_at)
+$$;
+
+-- Deja la nota pendiente (null = sin boleta, nada que hacer). Interna y sin revisar permisos: la usa también la cancelación de un pedido por el cliente.
+create or replace function public._nota_credito_poner(p_negocio uuid, p_origen text, p_ref text, p_motivo text) returns public.notas_credito
+language plpgsql security definer set search_path = '' as $$
+declare d jsonb := public._nota_credito_doc(p_negocio, p_origen, p_ref); n public.notas_credito;
+begin
+  if d is null then return null; end if;
+  insert into public.notas_credito (negocio_id, origen, ref, tipo_doc, folio_doc, fecha_doc, total, lineas, receptor, motivo)
+  values (p_negocio, p_origen, p_ref, (d ->> 'tipo')::int, d ->> 'folio', (d ->> 'fecha')::date, (d ->> 'total')::numeric, d -> 'lineas',
+    nullif(d -> 'receptor', 'null'::jsonb), left(coalesce(nullif(trim(p_motivo), ''), 'Anulación de la venta'), 90))
+  on conflict (negocio_id, tipo_doc, folio_doc) do nothing;
+  select * into n from public.notas_credito where negocio_id = p_negocio and tipo_doc = (d ->> 'tipo')::int and folio_doc = d ->> 'folio';
+  return n;
+end $$;
+
+create or replace function public._nota_credito_puede(p_origen text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select case p_origen when 'caja' then public.equipo_puede('caja') when 'pedido' then public.equipo_puede('pedidos') else false end
+    and public.negocio_de(auth.uid()) is not null
+$$;
+
+-- ¿Tiene boleta o factura en la base? { doc: {tipo, folio, fecha, total…} | null, nota: {…} | null }
+create or replace function public.nota_credito_ver(p_origen text, p_ref text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare g uuid := public.negocio_de(auth.uid()); d jsonb; n public.notas_credito;
+begin
+  if not public._nota_credito_puede(p_origen) then raise exception 'Sin permiso'; end if;
+  d := public._nota_credito_doc(g, p_origen, p_ref);
+  if d is not null then
+    select * into n from public.notas_credito where negocio_id = g and tipo_doc = (d ->> 'tipo')::int and folio_doc = d ->> 'folio';
+  end if;
+  return jsonb_build_object('doc', d, 'nota', case when n.id is not null then public._nota_credito_json(n) end);
+end $$;
+
+-- Crea la nota pendiente. Repetir devuelve la misma. Sin documento: { ok: true, sin_boleta: true }.
+create or replace function public.nota_credito_crear(p_origen text, p_ref text, p_motivo text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare n public.notas_credito;
+begin
+  if not public._nota_credito_puede(p_origen) then raise exception 'Sin permiso'; end if;
+  n := public._nota_credito_poner(public.negocio_de(auth.uid()), p_origen, p_ref, p_motivo);
+  if n.id is null then return jsonb_build_object('ok', true, 'sin_boleta', true); end if;
+  return jsonb_build_object('ok', true, 'nota', public._nota_credito_json(n));
+end $$;
+
+-- Anota el N° de la nota emitida en sii.cl (null = borrar si te equivocaste: vuelve a pendiente).
+create or replace function public.nota_credito_anotar(p_id uuid, p_folio text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare n public.notas_credito; f text := nullif(regexp_replace(coalesce(p_folio, ''), '\D', '', 'g'), '');
+begin
+  select * into n from public.notas_credito where id = p_id and negocio_id = public.negocio_de(auth.uid()) for update;
+  if n.id is null or not public._nota_credito_puede(n.origen) then raise exception 'Sin permiso'; end if;
+  if f is null and trim(coalesce(p_folio, '')) <> '' then raise exception 'Escribe solo el N° (folio) de la nota de crédito'; end if;
+  if length(f) > 10 then raise exception 'Folio no válido'; end if;
+  if n.url is not null then raise exception 'Esta nota la emitió OpenFactura: no se cambia'; end if;
+  if exists (select 1 from public.notas_credito where negocio_id = n.negocio_id and folio = f and id <> n.id) then
+    raise exception 'Ese N° ya está anotado en otra nota de crédito';
+  end if;
+  update public.notas_credito set folio = f, estado = case when f is null then 'pendiente' else 'emitida' end,
+    emitida_at = case when f is null then null else now() end, error = null where id = n.id returning * into n;
+  return jsonb_build_object('ok', true, 'nota', public._nota_credito_json(n));
+end $$;
+
+-- Lista de la tienda (pendientes primero), solo lo que esta persona puede resolver. auto = ¿se puede emitir por OpenFactura? (hoy no).
+create or replace function public.notas_credito_listar() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with v as (select n from public.notas_credito n where n.negocio_id = public.negocio_de(auth.uid())
+    and ((n.origen = 'caja' and public._nota_credito_puede('caja')) or (n.origen = 'pedido' and public._nota_credito_puede('pedido'))))
+  select jsonb_build_object('auto', false, 'pendientes', (select count(*) from v where (v.n).estado = 'pendiente'),
+    'notas', coalesce((select jsonb_agg(public._nota_credito_json(q.n) order by (q.n).estado desc, (q.n).created_at desc)
+      from (select v.n from v order by (v.n).estado desc, (v.n).created_at desc limit 300) q), '[]'::jsonb))
+$$;
+
+revoke all on function public._nota_credito_doc(uuid, text, text), public._nota_credito_json(public.notas_credito),
+  public._nota_credito_poner(uuid, text, text, text), public._nota_credito_puede(text) from public, anon, authenticated;
+revoke all on function public.nota_credito_ver(text, text), public.nota_credito_crear(text, text, text), public.nota_credito_anotar(uuid, text),
+  public.notas_credito_listar() from public, anon;
+grant execute on function public.nota_credito_ver(text, text), public.nota_credito_crear(text, text, text), public.nota_credito_anotar(uuid, text),
+  public.notas_credito_listar() to authenticated;
