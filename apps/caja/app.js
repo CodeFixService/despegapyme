@@ -174,7 +174,8 @@
       } else {
         const ANOTAR = 'Anular y anotar el N° de la nota', DEJAR = 'Anular y dejarla pendiente';
         const q = Core.elegir('Esta venta tiene la boleta N° ' + b.folio + '. Para anularla en el SII falta la nota de crédito (se hace en sii.cl).', [ANOTAR, DEJAR]);
-        document.querySelectorAll('.elegir').forEach((d) => { d.style.zIndex = '2147483000'; });  // también sobre la hoja del asistente
+        const hoja = [...document.querySelectorAll('dialog[open]')].pop(), el = [...document.querySelectorAll('.elegir')].pop();
+        if (hoja && el) hoja.appendChild(el);  // "Deshacer" del asistente: su hoja es un diálogo y taparía las opciones
         const op = await q; if (!op) return null;
         let num = '';
         if (op === ANOTAR) {
