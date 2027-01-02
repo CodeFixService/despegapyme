@@ -98,6 +98,7 @@
       if (faltan.length) {
         faltan.forEach((x) => productos.push({ id: x.clave, nombre: x.nombre, precio: Number(x.precio), premium: x.precio_premium == null ? null : Number(x.precio_premium), costo: 0, stock: '', categoria: x.categoria || '', publicado: true, vip: !!x.solo_premium, desc: x.descripcion || '', ops: x.opciones || '' }));
         db.set('productos', productos);
+        const nube = db.get('costosNube', {}); faltan.forEach((x) => { delete nube[x.clave]; }); db.set('costosNube', nube);  // G243: vuelve sin costo → se trae el de la base (no se borra)
       }
     } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); /* sin red: queda la copia del teléfono */ }
   }
@@ -283,7 +284,40 @@
     if (v === 'vender') renderProds();
   }
   const categorias = () => [...new Set(productos.map((p) => p.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const guardarProductos = () => db.set('productos', productos);
+  const guardarProductos = () => { db.set('productos', productos); costosLuego(); };
+  // G243 💰 El costo de cada producto sube solo a una tabla privada del dueño (caja_costos): con eso se calcula "Tu plata real".
+  // costosNube = lo último que este teléfono y la base tenían igual: así se sabe quién cambió (varios celulares no se pisan).
+  const costoNum = (v) => { const n = Math.round(Number(v) * 100) / 100; return n > 0 && n < 1e9 ? n : 0; };
+  let costosT = 0, costosYa = false, costosOtra = false;
+  function costosLuego() { if (equipo || esCliente) return; clearTimeout(costosT); costosT = setTimeout(() => sincronizarCostos(false), 1500); }
+  async function sincronizarCostos(traer) {
+    if (equipo || esCliente || !navigator.onLine) return;
+    if (costosYa) { costosOtra = true; return; }
+    costosYa = true;
+    try {
+      const nube = db.get('costosNube', {});
+      if (traer) {
+        const base = (await Cuenta.rpc('costos_mios')) || {}; let cambio = false;
+        productos.forEach((p) => {
+          const aqui = costoNum(p.costo), alla = costoNum(base[p.id]), antes = nube[p.id];
+          if (aqui === alla) { if (alla || antes != null) nube[p.id] = alla; return; }
+          // Este teléfono no lo cambió (o nunca lo había subido y la base ya tiene uno): manda la base.
+          if (antes != null ? aqui === antes : alla > 0) { p.costo = alla; nube[p.id] = alla; cambio = true; }
+          else nube[p.id] = alla;  // lo cambió este teléfono: sube aquí abajo
+        });
+        db.set('costosNube', nube);
+        if (cambio) { db.set('productos', productos); renderLista(); renderInv(); renderProds(); }
+      }
+      const subir = productos.map((p) => ({ clave: String(p.id), costo: costoNum(p.costo) })).filter((x) => x.costo !== (nube[x.clave] || 0));
+      for (let i = 0; i < subir.length; i += 400) {
+        const parte = subir.slice(i, i + 400);
+        await Cuenta.rpc('costos_guardar', { p_lista: parte });
+        parte.forEach((x) => { nube[x.clave] = x.costo; }); db.set('costosNube', nube);
+      }
+    } catch (e) { /* sin red o base sin actualizar: se intenta de nuevo al abrir la Caja o al guardar un producto */ }
+    finally { costosYa = false; if (costosOtra) { costosOtra = false; costosLuego(); } }
+  }
+  window.addEventListener('online', () => sincronizarCostos(true));
 
   /* ---------- Vender ---------- */
   function renderCats() {
@@ -1396,7 +1430,7 @@
     if (fr) setTimeout(() => { Promise.resolve(window.CFX_IA.abrir({ texto: fr })).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'caja'); Core.toast('⚠️ ' + (e.message || e)); }); }, 600);
   }
   renderProds(); renderTicket();
-  traerRegistros();
+  traerRegistros(); sincronizarCostos(true);
   if (!equipo) { respaldoAuto(); publicarPendientes(); }
   enviarStock().then(traerStock).then(traerCodigos);
   if (!vende || (location.hash === '#productos' && (!equipo || invEquipo))) show('productos');

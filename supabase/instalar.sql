@@ -8661,7 +8661,7 @@ grant execute on function public.cfx_es_socio(), public.cfx_socios_lista(), publ
 --   Nada se borra solo: las vacías se borran con un toque; las que tienen datos piden descargar el respaldo y escribir "sí".
 --   cfx_tablas() = las tablas que crea este archivo (la revisa pruebas/inventario.py --verificar).
 -- ---------------------------------------------------------------------
-create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['public.actividad_dia', 'public.app_secrets', 'public.app_settings', 'public.avisos_stock', 'public.bodegas', 'public.boleta_cuentas', 'public.boletas_caja', 'public.caja_bajas', 'public.caja_registros', 'public.calificaciones', 'public.catalog_items', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_avisos_prefs', 'public.cfx_avisos_prueba', 'public.cfx_avisos_push', 'public.cfx_avisos_vistos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_crece_vistos', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fechas_camp', 'public.cfx_fechas_gratis', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_ia_frases', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_avisame', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_pendientes', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_modulos_temporada', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_notas', 'public.cfx_novedades', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_promo_silencio', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_temporadas', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.chx_comunas', 'public.chx_tarifas', 'public.conexiones', 'public.courier_cuentas', 'public.courier_envios', 'public.cupones', 'public.giftcard_usos', 'public.giftcards', 'public.links_pago', 'public.ml_cuentas', 'public.ml_estados', 'public.ml_ventas', 'public.ml_vinculos', 'public.mp_cuentas', 'public.negocio_correo', 'public.notification_reads', 'public.notas_credito', 'public.notifications', 'public.pedidos', 'public.planes', 'public.profiles', 'public.proveedores', 'public.publicacion_vistas', 'public.publicaciones', 'public.push_subscriptions', 'public.requests', 'public.sellos', 'public.stock_bodega', 'public.subscribers', 'public.suscripciones', 'public.textos', 'public.user_invites', 'public.variantes', 'public.webhook_envios', 'public.webhooks'] $$;
+create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['public.actividad_dia', 'public.app_secrets', 'public.app_settings', 'public.avisos_stock', 'public.bodegas', 'public.boleta_cuentas', 'public.boletas_caja', 'public.caja_bajas', 'public.caja_costos', 'public.caja_registros', 'public.calificaciones', 'public.catalog_items', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_avisos_prefs', 'public.cfx_avisos_prueba', 'public.cfx_avisos_push', 'public.cfx_avisos_vistos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_crece_vistos', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fechas_camp', 'public.cfx_fechas_gratis', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_ia_frases', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_avisame', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_pendientes', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_modulos_temporada', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_notas', 'public.cfx_novedades', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_promo_silencio', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_temporadas', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.chx_comunas', 'public.chx_tarifas', 'public.conexiones', 'public.courier_cuentas', 'public.courier_envios', 'public.cupones', 'public.giftcard_usos', 'public.giftcards', 'public.links_pago', 'public.ml_cuentas', 'public.ml_estados', 'public.ml_ventas', 'public.ml_vinculos', 'public.mp_cuentas', 'public.negocio_correo', 'public.notification_reads', 'public.notas_credito', 'public.notifications', 'public.pedidos', 'public.planes', 'public.plata_ajustes', 'public.profiles', 'public.proveedores', 'public.publicacion_vistas', 'public.publicaciones', 'public.push_subscriptions', 'public.requests', 'public.sellos', 'public.stock_bodega', 'public.subscribers', 'public.suscripciones', 'public.textos', 'public.user_invites', 'public.variantes', 'public.webhook_envios', 'public.webhooks'] $$;
 create or replace function public.cfx_inventario() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r record; n bigint; out jsonb := '[]'::jsonb;
@@ -23696,3 +23696,135 @@ begin
     'pro_dias', case when t.plan = 'pro' and t.pro_until is not null and t.pro_until > now() then ceil(extract(epoch from t.pro_until - now()) / 86400)::int end,
     'estrellas', (public.cfx_calif_negocio(n) ->> 'promedio')::numeric);
 end $$;
+
+-- ---------- G243 (parte 4) 💰 TU PLATA REAL: cuánto ganó de verdad el negocio (un estimado: no reemplaza al contador) ----------
+-- · El costo de cada producto vive en una tabla PRIVADA aparte (nunca en catalog_items ni en nada que lea la tienda o el equipo). Lo sube sola la Caja del dueño.
+-- · Mismas fuentes que cfx_contador_app: Caja (caja_registros del dueño y su equipo) + pedidos online. Un pedido nunca entra a caja_registros: no se cuenta 2 veces.
+create table if not exists public.caja_costos (
+  negocio_id  uuid not null references public.profiles (id) on delete cascade,
+  clave       text not null,
+  costo       numeric(12, 2) not null check (costo > 0),
+  actualizado timestamptz not null default now(),
+  primary key (negocio_id, clave));
+alter table public.caja_costos enable row level security;
+revoke all on public.caja_costos from anon, authenticated;
+create table if not exists public.plata_ajustes (
+  negocio_id uuid primary key references public.profiles (id) on delete cascade,
+  vende_iva  boolean not null default true,   -- "Vendo con IVA"
+  costos_iva boolean not null default true);  -- "Mis costos incluyen IVA"
+alter table public.plata_ajustes enable row level security;
+revoke all on public.plata_ajustes from anon, authenticated;
+
+-- El negocio de quien llama, SOLO si es el dueño (ni equipo, ni clientes).
+create or replace function public._plata_dueno() returns uuid
+language sql stable security definer set search_path = '' as $$
+  select p.id from public.profiles p where p.id = auth.uid() and p.role in ('user', 'admin') and public.negocio_de(p.id) = p.id
+$$;
+create or replace function public._plata_num(t text) returns numeric
+language sql immutable set search_path = '' as $$ select case when t ~ '^-?\d{1,12}(\.\d+)?$' then t::numeric else 0 end $$;
+
+-- Guarda costos: [{clave, costo}]. Costo vacío o 0 = sin costo (se quita). Máx. 500 por vez.
+create or replace function public.costos_guardar(p_lista jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare g uuid := public._plata_dueno(); x jsonb; k text; c numeric;
+begin
+  if g is null then raise exception 'Sin permiso'; end if;
+  if p_lista is null or jsonb_typeof(p_lista) <> 'array' or jsonb_array_length(p_lista) > 500 then raise exception 'Lista inválida (máx. 500)'; end if;
+  for x in select * from jsonb_array_elements(p_lista) loop
+    k := x ->> 'clave'; c := round(public._plata_num(x ->> 'costo'), 2);
+    if coalesce(k, '') = '' or length(k) > 64 or c >= 1000000000 then continue; end if;
+    if c <= 0 then delete from public.caja_costos where negocio_id = g and clave = k;
+    else
+      insert into public.caja_costos (negocio_id, clave, costo) values (g, k, c)
+        on conflict (negocio_id, clave) do update set costo = excluded.costo, actualizado = now();
+    end if;
+  end loop;
+  return jsonb_build_object('ok', true);
+end $$;
+-- Mis costos: { clave: costo } (la Caja los junta con los del teléfono).
+create or replace function public.costos_mios() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare g uuid := public._plata_dueno();
+begin
+  if g is null then raise exception 'Sin permiso'; end if;
+  return coalesce((select jsonb_object_agg(clave, costo) from public.caja_costos where negocio_id = g), '{}'::jsonb);
+end $$;
+-- Ajustes del cálculo: sin parámetros los lee; con alguno, lo guarda (el que va en null queda igual).
+create or replace function public.plata_ajustar(p_vende_iva boolean default null, p_costos_iva boolean default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare g uuid := public._plata_dueno(); a public.plata_ajustes;
+begin
+  if g is null then raise exception 'Sin permiso'; end if;
+  if p_vende_iva is not null or p_costos_iva is not null then
+    insert into public.plata_ajustes (negocio_id, vende_iva, costos_iva) values (g, coalesce(p_vende_iva, true), coalesce(p_costos_iva, true))
+      on conflict (negocio_id) do update set vende_iva = coalesce(p_vende_iva, public.plata_ajustes.vende_iva), costos_iva = coalesce(p_costos_iva, public.plata_ajustes.costos_iva);
+  end if;
+  select * into a from public.plata_ajustes where negocio_id = g;
+  return jsonb_build_object('vende_iva', coalesce(a.vende_iva, true), 'costos_iva', coalesce(a.costos_iva, true));
+end $$;
+
+-- 💰 plata_real(desde, hasta), días de Chile, los dos incluidos. Montos con IVA:
+--   IVA ventas = vendido − vendido/1,19 · IVA compras = costo − costo/1,19 · IVA a guardar = la resta (mínimo 0) · ganancia = vendido − costo − IVA a guardar − gastos.
+--   Ejemplo: vendido 119.000, costo 71.400 → IVA a guardar 7.600 → ganancia 40.000. Los gastos van sin IVA a favor.
+--   "No vendo con IVA" = todo el IVA en 0. "Mis costos no incluyen IVA" = sin IVA a favor.
+-- · Costo de una línea: el que quedó en la venta; si no tiene (equipo, pedidos o se puso después), el de caja_costos.
+-- · Venta de la Caja = el día en que se hizo. Pedido = pagado completo o entregado, el día en que se pagó (o se creó, si no quedó anotado). Anulados y cancelados no suman.
+-- · Devolución de un abono de encargo ('enc-') o de un depósito de arriendo ('arr-'): resta de lo vendido, no es un gasto.
+create or replace function public.plata_real(p_desde date, p_hasta date) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare g uuid := public._plata_dueno(); a public.plata_ajustes; vi boolean; ci boolean; r record;
+  d timestamptz; h timestamptz; v_iva numeric := 0; c_iva numeric := 0; guardar numeric; vend numeric;
+begin
+  if g is null then raise exception 'Sin permiso'; end if;
+  if p_desde is null or p_hasta is null or p_hasta < p_desde or p_hasta - p_desde > 400 then raise exception 'Fechas no válidas'; end if;
+  select * into a from public.plata_ajustes where negocio_id = g;
+  vi := coalesce(a.vende_iva, true); ci := coalesce(a.costos_iva, true);
+  d := p_desde::timestamp at time zone 'America/Santiago'; h := (p_hasta + 1)::timestamp at time zone 'America/Santiago';
+  with quien as (select p.id from public.profiles p where p.id = g or (p.negocio_id = g and p.role = 'equipo')),
+  cv as (select 'c' || x.uid || x.id v, x.datos from public.caja_registros x
+    where x.uid in (select id from quien) and x.tipo = 'venta' and not x.borrado
+      and case when x.datos ->> 't' ~ '^\d{10,14}$' then to_timestamp((x.datos ->> 't')::double precision / 1000) >= d and to_timestamp((x.datos ->> 't')::double precision / 1000) < h else false end),
+  ped as (select 'p' || o.id v, o.total, o.lineas from public.pedidos o
+    where o.negocio_id = g and (o.estado = 'entregado' or (o.pagado_at is not null and o.estado not in ('cancelado', 'rechazado', 'expirado')))
+      and coalesce(o.pagado_at, o.created_at) >= d and coalesce(o.pagado_at, o.created_at) < h),
+  lin as (
+    select cv.v, l ->> 'id' k, l ->> 'nombre' nombre, null::text tipo, public._plata_num(l ->> 'precio') precio, public._plata_num(l ->> 'cant') cant, public._plata_num(l ->> 'costo') costo
+      from cv, lateral jsonb_array_elements(case when jsonb_typeof(cv.datos -> 'items') = 'array' then cv.datos -> 'items' else '[]'::jsonb end) l
+    union all
+    select ped.v, l ->> 'clave', l ->> 'nombre', l ->> 'tipo', public._plata_num(l ->> 'precio'), public._plata_num(l ->> 'cant'), 0
+      from ped, lateral jsonb_array_elements(case when jsonb_typeof(ped.lineas) = 'array' then ped.lineas else '[]'::jsonb end) l),
+  lc as (select lin.v, lin.k, coalesce(i.nombre, lin.nombre) nombre, lin.precio * lin.cant monto,
+      case when lin.costo > 0 then lin.costo else c.costo end * lin.cant costo,
+      -- Falta el costo: solo cosas que de verdad lo llevan (ni despacho, ni arriendos, ni servicios o accesos digitales).
+      lin.costo <= 0 and c.costo is null and lin.precio * lin.cant > 0 and coalesce(lin.k, '') <> 'despacho' and coalesce(lin.k, '') not like 'arriendo-%'
+        and coalesce(i.tipo, lin.tipo, 'producto') = 'producto' falta
+    from lin left join public.caja_costos c on c.negocio_id = g and c.clave = lin.k
+      left join public.catalog_items i on i.owner_id = g and i.client_key = lin.k),
+  gas as (select public._plata_num(x.datos ->> 'monto') monto, (x.id like 'enc-%' or x.id like 'arr-%') dev from public.caja_registros x
+    where x.uid in (select id from quien) and x.tipo = 'gasto' and not x.borrado
+      and x.datos ->> 'fecha' ~ '^\d{4}-\d{2}-\d{2}' and left(x.datos ->> 'fecha', 10) between to_char(p_desde, 'YYYY-MM-DD') and to_char(p_hasta, 'YYYY-MM-DD')),
+  prod as (select k clave, max(nombre) nombre, sum(monto) monto from lc
+    where falta and k is not null and k not like 'otro-%' and k not like 'encargo-%' group by k)
+  select coalesce((select sum(monto) from lc where v like 'c%'), 0) caja, coalesce((select sum(total) from ped), 0) pedidos,
+    coalesce((select sum(costo) from lc), 0) costo,
+    coalesce((select sum(monto) from gas where not dev), 0) gastos, coalesce((select sum(monto) from gas where dev), 0) devuelto,
+    (select count(*) from cv) + (select count(*) from ped) ventas,
+    (select count(distinct v) from lc where falta) sin_costo, coalesce((select sum(monto) from lc where falta), 0) sin_costo_monto,
+    (select count(*) from prod) n_prod,
+    coalesce((select jsonb_agg(jsonb_build_object('clave', q.clave, 'nombre', q.nombre) order by q.monto desc) from (select * from prod order by monto desc limit 50) q), '[]'::jsonb) productos
+  into r;
+  vend := r.caja + r.pedidos - r.devuelto;
+  if vi then
+    v_iva := round(vend - vend / 1.19);
+    if ci then c_iva := round(r.costo - r.costo / 1.19); end if;
+  end if;
+  guardar := greatest(0, v_iva - c_iva);
+  return jsonb_build_object('desde', p_desde, 'hasta', p_hasta, 'ventas', r.ventas, 'vendido', round(vend), 'caja', round(r.caja - r.devuelto), 'pedidos', round(r.pedidos),
+    'costo', round(r.costo), 'iva_ventas', v_iva, 'iva_compras', c_iva, 'iva_guardar', guardar, 'gastos', round(r.gastos),
+    'ganancia', round(vend) - round(r.costo) - guardar - round(r.gastos),
+    'ventas_sin_costo', r.sin_costo, 'monto_sin_costo', round(r.sin_costo_monto), 'n_productos_sin_costo', r.n_prod, 'productos_sin_costo', r.productos,
+    'ajustes', jsonb_build_object('vende_iva', vi, 'costos_iva', ci));
+end $$;
+revoke all on function public._plata_dueno(), public._plata_num(text) from public, anon, authenticated;
+revoke all on function public.costos_guardar(jsonb), public.costos_mios(), public.plata_ajustar(boolean, boolean), public.plata_real(date, date) from public, anon;
+grant execute on function public.costos_guardar(jsonb), public.costos_mios(), public.plata_ajustar(boolean, boolean), public.plata_real(date, date) to authenticated;
