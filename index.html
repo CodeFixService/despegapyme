@@ -507,6 +507,7 @@ window.CFX_PIDE = { sesion: 'cfx-auth', lista: (id) => {
 
     <div class="card hidden" id="cBoleta"><span id="boleta"></span>
       <h2><span class="ic-e"><svg><use href="#ic-recibo"/></svg></span>Boletas</h2>
+      <div class="hidden" id="cNotas"></div>
       <div id="boletaBody"></div>
       <details class="guia" id="gNecesito"><summary><span class="ic-e"><svg><use href="#ic-ayuda"/></svg></span>¿Necesito boleta?</summary><ul>
         <li><b>Sin inicio de actividades</b>: vendes igual con todo Despega Pyme. Tu cliente recibe un comprobante (no es boleta). Para dar boleta SII primero haz el inicio de actividades en <b>sii.cl</b>.</li>
@@ -873,7 +874,9 @@ try {
         dueno && { k: 'tienda', ico: '🏪', t: 'Mi tienda', d: 'Logo, WhatsApp, horario y correo', grupo: 'Tu tienda', nodo: $('cTienda') },
         dueno && { k: 'links', ico: '💳', t: 'Pagos', d: 'Transferencia, Mercado Pago, Webpay y links', grupo: 'Tu tienda', nodo: $('cLinks') },
         dueno && { k: 'despacho', ico: '🚚', t: 'Despacho', grupo: 'Tu tienda', nodo: $('cDespacho') },
-        dueno && { k: 'boleta', ico: '🧾', t: 'Boletas', d: 'Boleta SII de tus pedidos', grupo: 'Tu tienda', nodo: $('cBoleta') },
+        dueno && { k: 'boleta', ico: '🧾', t: 'Boletas', d: 'Boleta SII y notas de crédito', grupo: 'Tu tienda', nodo: $('cBoleta') },
+        // G243 🧾 el equipo solo ve sus notas de crédito (los datos de la boleta son del dueño).
+        equipo && { k: 'boleta', ico: '🧾', t: 'Notas de crédito', d: 'Boletas anuladas por resolver', grupo: 'Tu tienda', nodo: notasEquipo() },
         dueno && { k: 'dominio', ico: '🌐', t: 'Mi dominio', d: 'Tu tienda en mitienda.cl', grupo: 'Tu tienda', nodo: $('cDominio') },
         dueno && { k: 'equipo', ico: '🧑‍🍳', t: 'Mi equipo', ...mod('equipo'), grupo: 'Tu tienda', nodo: $('cEquipo') },
         // G96 🧩 módulos de tienda (shared/extras.js): cada uno en su hoja; sin el módulo, qué hace + ▶️ Probar.
@@ -921,7 +924,7 @@ try {
         cliente && { k: 'mute', ico: '🔕', t: 'Ofertas de la tienda', d: 'Silenciar ofertas', grupo: 'Configuración', nodo: $('cMute') },
         dueno && { k: 'respaldo', ico: '💾', t: 'Respaldo de mi tienda', d: 'Excel con todo', grupo: 'Configuración', nodo: $('cRespaldo') }
       ].filter((x) => x && !(equipo && x.apagado));  // G225: al equipo no se le ofrecen módulos apagados (los activa el dueño)
-      L.forEach((x) => { if (x.nodo) x.abrir = cargarAjustes; });  // G227: hoja abierta directo (buscador, link #…)
+      L.forEach((x) => { if (x.nodo) x.abrir = x.k === 'boleta' ? () => { cargarAjustes(); cargarNotas(); } : cargarAjustes; });  // G227: hoja abierta directo (buscador, link #…)
       MENU_O = window.CFX_MENU.montar(caja, L, { perfil: { alGuardar: () => pintar(Cuenta.account), mejorar: () => { Core.toast('⭐ Elegir colores e ícono es de Premium'); MENU_O.abrir('premium'); } }, buscar: cliente ? $('busUni') : null, buscarEn: ['Configuración'], categorias: !cliente, ia: cliente ? false : undefined, pro: equipo ? false : undefined });  // G229 🗂️ 3 categorías universales (dueño y equipo) · G203 #25 🔎 una sola barra, arriba de las pestañas del menú (cliente: su buscador universal; negocio: Buscar en ajustes)
       if (enAjustes()) irAVista();
     }
@@ -1108,6 +1111,7 @@ try {
       [h.sin_leer, 'apps/mensajes/', s(h.sin_leer, 'Responde 1 mensaje', 'Responde # mensajes')],
       [rol !== 'vendedor' && h.stock_bajo.length, 'apps/caja/#productos', s(h.stock_bajo.length, 'Repón 1 producto con poco stock', 'Repón # productos con poco stock')],
       [h.boleta_error, 'apps/pedidos/?f=historial', s(h.boleta_error, '1 boleta no se pudo emitir: revísala', '# boletas no se pudieron emitir: revísalas')],
+      [h.notas, '#boleta', s(h.notas, 'Haz 1 nota de crédito pendiente', 'Haz # notas de crédito pendientes')],
       [h.pagando, 'apps/pedidos/?f=pagando', s(h.pagando, '1 pedido espera el pago del cliente', '# pedidos esperan el pago del cliente') + ' (escríbele si se demora)'],
       [dueno && h.vacaciones, '#ajustes', 'Estás en modo vacaciones: apágalo al volver'],
       [dueno && !h.vacaciones && h.abierto === false, '#ajustes', 'Tu tienda está cerrada: ábrela para recibir pedidos'],
@@ -1278,6 +1282,50 @@ try {
         giro: $('bGiro').value, direccion: $('bDir').value, comuna: $('bComuna').value, apikey: $('bKey').value, auto: $('bAuto').checked, acteco: $('bActeco').value } });
       Core.toast(a === 'quitar' ? 'Boleta quitada' : '🧾 Datos de boleta guardados'); cargarBoleta();
     } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); e.target.disabled = false; }
+  };
+  /* ---------- G243 🧾 Notas de crédito: ventas y pedidos anulados que ya tenían boleta o factura. Pendientes arriba; las hechas, plegadas.
+     Se hacen en sii.cl y aquí se anota el N° (la emisión automática todavía no existe: notas_credito_listar → auto: false). ---------- */
+  function notasEquipo() { const n = $('cNotas'); n.classList.add('card'); $('cBoleta').after(n); return n; }
+  let NOTAS = [];
+  async function cargarNotas() {
+    const z = $('cNotas'), equipo = (Cuenta.account || {}).role === 'equipo', e = Core.esc;
+    const vacio = (t) => { z.innerHTML = equipo ? '<p class="muted">' + t + '</p>' : ''; z.classList.toggle('hidden', !equipo); };
+    let r;
+    try { r = (await Cuenta.rpc('notas_credito_listar')) || {}; } catch (err) {
+      if (/no existe public|could not find|does not exist|schema cache/i.test(err.message || '')) return vacio('Aún no hay notas de crédito.');  // base anterior
+      window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); z.classList.remove('hidden');
+      z.innerHTML = '<p class="muted">' + IC('alerta', 'ambar') + 'No se pudieron cargar las notas de crédito: ' + e(err.message) + '</p>'; return;
+    }
+    NOTAS = r.notas || [];
+    if (!NOTAS.length) return vacio('No hay notas de crédito. Aparecen aquí al anular una venta o un pedido con boleta.');
+    const pesos = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CL'), dia = (f) => String(f || '').slice(0, 10).split('-').reverse().join('/');
+    const fila = (n) => {
+      const c = n.receptor || {}, hecha = n.estado === 'emitida';
+      return '<li style="flex-wrap:wrap;gap:8px"><div class="grow" style="min-width:170px"><b>' + (hecha ? 'Nota N° ' + e(n.folio || '') : 'Anula la ' + (n.tipo_doc === 33 ? 'factura' : 'boleta') + ' N° ' + e(n.folio_doc)) + '</b> · ' + e(pesos(n.total)) +
+        '<div class="muted">' + (hecha ? 'Anula la ' + (n.tipo_doc === 33 ? 'factura' : 'boleta') + ' N° ' + e(n.folio_doc) : e(n.motivo || '')) + ' del ' + e(dia(n.fecha_doc)) + ' · ' + (n.origen === 'caja' ? 'Caja' : 'Pedido') + '</div>' +
+        (c.rut ? '<div class="muted">' + e(c.razon || '') + ' · RUT ' + e(c.rut) + '</div>' : '') +
+        ((n.lineas || []).length ? '<details class="guia" style="margin:4px 0 0"><summary>Ver productos</summary>' + n.lineas.map((l) => '<div class="muted">' + e((l.cant || 1) + ' × ' + (l.nombre || 'Producto')) + ' — ' + e(pesos(l.subtotal != null ? l.subtotal : (l.precio || 0) * (l.cant || 1))) + '</div>').join('') + '</details>' : '') +
+        '</div>' + (n.url ? '<a class="btn small alt" target="_blank" rel="noopener" href="' + e(CFX_URL(n.url)) + '">Ver</a>'
+          : '<button type="button" class="small' + (hecha ? ' alt' : '') + '" data-nota="' + e(n.id) + '">' + (hecha ? 'Cambiar N°' : 'Anotar N°') + '</button>') + '</li>';
+    };
+    const pend = NOTAS.filter((n) => n.estado !== 'emitida'), hechas = NOTAS.filter((n) => n.estado === 'emitida');
+    z.innerHTML = '<h3 style="margin:8px 0 4px">' + IC('recibo') + 'Notas de crédito' + (pend.length ? ' · ' + (Number(r.pendientes) || pend.length) + (pend.length === 1 ? ' pendiente' : ' pendientes') : '') + '</h3>' +
+      (pend.length ? '<p class="muted" style="margin:0 0 4px">Hazla en sii.cl por el total de la boleta o factura y anota aquí su N°.</p><ul class="list">' + pend.map(fila).join('') + '</ul>'
+        : '<p class="muted" style="margin:0 0 4px">' + IC('ok', 'verde') + 'No tienes pendientes.</p>') +
+      (hechas.length ? '<details class="guia" style="margin-bottom:12px"><summary>Ya hechas (' + hechas.length + ')</summary><ul class="list">' + hechas.map(fila).join('') + '</ul></details>' : '');
+    z.classList.remove('hidden');
+  }
+  $('cNotas').onclick = async (ev) => {
+    const b = ev.target.closest('[data-nota]'), n = b && NOTAS.find((x) => x.id === b.dataset.nota); if (!n) return;
+    const t = await Core.pedir('N° (folio) de la nota de crédito que anula la ' + (n.tipo_doc === 33 ? 'factura' : 'boleta') + ' N° ' + n.folio_doc + ':', n.folio || '');
+    if (t == null) return;
+    const num = String(t).replace(/[\s.]/g, ''); if (num === (n.folio || '')) return;
+    if (!/^\d{1,10}$/.test(num)) return Core.toast('Escribe solo el N° de la nota de crédito');
+    b.disabled = true;
+    try {
+      await Cuenta.rpc('nota_credito_anotar', { p_id: n.id, p_folio: num });
+      Core.toast('🧾 Nota de crédito N° ' + num + ' anotada'); await cargarNotas(); cargarHoy(Cuenta.account);
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio'); Core.toast(err.message); b.disabled = false; }
   };
   /* G30: 📋 Registro de ventas: pedidos pagados (servidor) + ventas de Caja de este equipo, cada una en formato boleta. */
   let REG = [];

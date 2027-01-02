@@ -398,9 +398,14 @@
         return;
       }
       if (b.dataset.e) {
-        if (b.dataset.e === 'cancelado' && !await Core.confirmar('¿Cancelar este pedido? Se le avisará al cliente.')) return;
+        // G243 🧾 con boleta o factura emitida, al cancelar falta la nota de crédito: la base la deja pendiente sola.
+        const pb = (pedidos.find((x) => x.id === b.dataset.id) || {}).boleta, conDoc = b.dataset.e === 'cancelado' && pb && pb.folio ? (pb.tipo === 33 ? 'factura' : 'boleta') + ' N° ' + pb.folio : '';
+        if (b.dataset.e === 'cancelado' && !await Core.confirmar('¿Cancelar este pedido? Se le avisará al cliente.' + (conDoc ? ' Tiene la ' + conDoc + ': para anularla en el SII falta la nota de crédito.' : ''))) return;
         await Cuenta.rpc('actualizar_pedido', { p_id: b.dataset.id, p_estado: b.dataset.e });
-        Core.toast('Pedido: ' + btnE(b.dataset.e, pedidos.find((x) => x.id === b.dataset.id) || {}));
+        let nota = null;
+        if (b.dataset.e === 'cancelado') { try { nota = ((await Cuenta.rpc('nota_credito_crear', { p_origen: 'pedido', p_ref: b.dataset.id, p_motivo: 'Pedido cancelado' })) || {}).nota; } catch (e) { /* ya la dejó la base, o es una base anterior */ } }
+        if (nota && nota.estado === 'pendiente') Core.toast('🧾 Pedido cancelado. Nota de crédito pendiente en Más → ' + (yo.role === 'equipo' ? 'Notas de crédito' : 'Boletas'));
+        else Core.toast('Pedido: ' + btnE(b.dataset.e, pedidos.find((x) => x.id === b.dataset.id) || {}));
       }
       if (b.dataset.fac) {
         // G38 🧾 la tienda pone, cambia o quita los datos de factura (si el cliente la pidió por chat o WhatsApp).

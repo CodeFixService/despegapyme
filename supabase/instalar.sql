@@ -23536,3 +23536,49 @@ revoke all on function public.nota_credito_ver(text, text), public.nota_credito_
   public.notas_credito_listar() from public, anon;
 grant execute on function public.nota_credito_ver(text, text), public.nota_credito_crear(text, text, text), public.nota_credito_anotar(uuid, text),
   public.notas_credito_listar() to authenticated;
+
+-- ---------- G243 (parte 3) 🧾 PEDIDO CANCELADO CON BOLETA O FACTURA: su nota de crédito queda pendiente sola ----------
+-- Cancele quien cancele (tienda, equipo o cliente) y también si el folio llega cuando ya estaba cancelado. El cliente no ve nada de esto.
+create or replace function public.pedido_nota_credito() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public._nota_credito_poner(new.negocio_id, 'pedido', new.id::text, 'Pedido cancelado');
+  return null;
+end $$;
+revoke all on function public.pedido_nota_credito() from public, anon, authenticated;
+drop trigger if exists pedido_nota_credito on public.pedidos;
+create trigger pedido_nota_credito after update of estado, boleta_folio on public.pedidos for each row
+  when (new.estado = 'cancelado' and new.boleta_folio is not null
+    and (old.estado is distinct from new.estado or old.boleta_folio is distinct from new.boleta_folio))
+  execute function public.pedido_nota_credito();
+
+-- ✅ Qué hacer hoy: igual que antes + 'notas' (notas de crédito pendientes).
+create or replace function public.hoy_negocio() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare n uuid := public.negocio_de(auth.uid()); d timestamptz := public.hoy_cl()::timestamp at time zone 'America/Santiago';
+  t public.profiles;
+begin
+  if n is null then raise exception 'Sin permiso'; end if;
+  select * into t from public.profiles where id = n;
+  return jsonb_build_object(
+    'revisar', (select count(*) from public.pedidos where negocio_id = n and estado = 'en_revision'),
+    'activos', (select count(*) from public.pedidos where negocio_id = n and estado in ('recibido', 'preparando', 'listo', 'en_camino')),
+    'nuevos', (select count(*) from public.pedidos where negocio_id = n and estado = 'recibido'),
+    'preparando', (select count(*) from public.pedidos where negocio_id = n and estado = 'preparando'),
+    'listos', (select count(*) from public.pedidos where negocio_id = n and estado in ('listo', 'en_camino')),
+    'pagando', (select count(*) from public.pedidos where negocio_id = n and estado = 'pagando'),
+    'devolver', (select count(*) from public.pedidos where negocio_id = n and devolucion = 'pendiente'),
+    'boleta_error', (select count(*) from public.pedidos where negocio_id = n and boleta_folio is null and boleta_error is not null and created_at > now() - interval '3 days'),
+    -- G243: solo las que esta persona puede resolver (Caja o Pedidos según su rol).
+    'notas', (select count(*) from public.notas_credito c where c.negocio_id = n and c.estado = 'pendiente'
+      and ((c.origen = 'caja' and public._nota_credito_puede('caja')) or (c.origen = 'pedido' and public._nota_credito_puede('pedido')))),
+    'sin_leer', (select count(*) from public.cfx_mensajes where para = auth.uid() and leido is null),
+    'hoy', (select count(*) from public.pedidos where negocio_id = n and created_at >= d),
+    'vendido_hoy', (select coalesce(sum(total), 0) from public.pedidos where negocio_id = n and pagado_at >= d or (negocio_id = n and estado = 'entregado' and updated_at >= d and pagado_at is null)),
+    'stock_bajo', (select coalesce(jsonb_agg(jsonb_build_object('nombre', nombre, 'stock', stock)), '[]') from public.catalog_items where owner_id = n and stock is not null and stock <= 3),
+    'slug', public.asegurar_slug(n), 'link_pago', public.link_activo(n, 'pedido') is not null,
+    'productos', (select count(*) from public.catalog_items where owner_id = n),
+    'abierto', coalesce(t.abierto, true), 'vacaciones', t.vacaciones_hasta is not null and t.vacaciones_hasta >= public.hoy_cl(),
+    'pro_dias', case when t.plan = 'pro' and t.pro_until is not null and t.pro_until > now() then ceil(extract(epoch from t.pro_until - now()) / 86400)::int end,
+    'estrellas', (public.cfx_calif_negocio(n) ->> 'promedio')::numeric);
+end $$;
